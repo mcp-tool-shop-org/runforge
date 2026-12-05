@@ -1,6 +1,6 @@
 # runforge: how it works
 
-Mapped at 2026-12-05 from commit 13d6b84 by Atlas 1.26.0.
+Mapped at 2026-12-05 from commit 8b6dfb7 by Atlas 1.28.0.
 
 ## What this is
 
@@ -8,12 +8,9 @@ A Windows instrument for fine-tuning runs: it draws every stored sample from a f
 
 11 parts, mostly Rust (35 files), CSS (2), PowerShell (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 3 doors; CI and runforge each reach 3 parts, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages. runforge is a command built from crates/runforge (nothing ships it).
 
-## What changed since 2026-11-11 (ca3aae2)
+## What changed since 2026-12-05 (13d6b84)
 
-- CI's pull request trigger now also names `**/*.rs`, `**/Cargo.toml`, `.github/workflows/**`, `Cargo.lock`, `atlas/**` and `deny.toml`.
-- CI's push trigger now also names `**/*.rs`, `**/Cargo.toml`, `.github/workflows/**`, `Cargo.lock`, `atlas/**` and `deny.toml`.
-- CI now also starts by hand.
-- 5 files changed content, across 3 parts.
+Nothing structural changed since 2026-12-05; 1 file changed content.
 
 ## What comes in
 
@@ -86,7 +83,7 @@ Nothing in this repository writes to a tracked place this map can see.
 
 ## Hand-authored
 
-People write .cargo/, .github/, docs/, packaging/, the repository root, samples/ and site/; 3 writes with paths built at run time may land here.
+People write .cargo/, .github/, docs/, the repository root and site/. The data in packaging/ and samples/ is written by no code this map names; 3 writes with paths built at run time may land here.
 
 ## Where to start
 
