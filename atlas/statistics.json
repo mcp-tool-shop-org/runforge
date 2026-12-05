@@ -194,8 +194,8 @@
         "path": ".cargo/audit.toml"
       },
       {
-        "commits": 7,
-        "lines": 101,
+        "commits": 8,
+        "lines": 120,
         "path": ".github/workflows/ci.yml"
       },
       {
@@ -289,8 +289,8 @@
         "path": "SHIP_GATE.md"
       },
       {
-        "commits": 4,
-        "lines": 274,
+        "commits": 5,
+        "lines": 286,
         "path": "atlas/README.md"
       },
       {
@@ -299,18 +299,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 4,
-        "lines": 1149,
+        "commits": 5,
+        "lines": 1191,
         "path": "atlas/page.json"
       },
       {
-        "commits": 4,
-        "lines": 2059,
+        "commits": 5,
+        "lines": 2105,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 4,
-        "lines": 5800,
+        "commits": 5,
+        "lines": 5835,
         "path": "atlas/structure.json"
       },
       {
@@ -804,9 +804,17 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2026-12-05T18:22:30.938Z",
+  "generatedAt": "2026-12-05T20:03:40.190Z",
   "generatedFrom": {
-    "commit": "13d6b849b8252e824a8dfd6c8fad47f8b320e4b9"
+    "commit": "8b6dfb728b970160822e4db49c7e7e393974060a"
+  },
+  "packageImports": {
+    "filesWithLeftOutImports": 0,
+    "importSitesNotPackageNames": 0,
+    "importSitesPackageInternal": 0,
+    "importSitesResolvedInRepository": 0,
+    "namesLeftOut": {},
+    "namesLeftOutOmitted": 0
   },
   "pairs": [
     {
@@ -862,16 +870,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2026-12-01T06:01:27-05:00",
+    "headDate": "2026-12-05T14:06:54-05:00",
     "inScopeFiles": 121,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 41,
+    "qualifyingCommits": 42,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-06-04T11:01:27.000Z",
+    "since": "2026-06-08T19:06:54.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",

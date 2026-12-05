@@ -41,44 +41,25 @@
   "changes": {
     "fileCounts": {
       "added": 0,
-      "changed": 5,
+      "assigned": 0,
+      "changed": 1,
       "moved": 0,
-      "parts": 3,
-      "removed": 0
+      "parts": 1,
+      "removed": 0,
+      "unassigned": 0
     },
     "items": [
       {
-        "kind": "door",
-        "sentence": "CI's pull request trigger now also names `**/*.rs`, `**/Cargo.toml`, `.github/workflows/**`, `Cargo.lock`, `atlas/**` and `deny.toml`.",
-        "subjects": [
-          ".github/workflows/ci.yml"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "CI's push trigger now also names `**/*.rs`, `**/Cargo.toml`, `.github/workflows/**`, `Cargo.lock`, `atlas/**` and `deny.toml`.",
-        "subjects": [
-          ".github/workflows/ci.yml"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "CI now also starts by hand.",
-        "subjects": [
-          ".github/workflows/ci.yml"
-        ]
-      },
-      {
         "kind": "counts",
-        "sentence": "5 files changed content, across 3 parts.",
+        "sentence": "Nothing structural changed since 2026-12-05; 1 file changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "ca3aae27d22558f4614bee436704c63dcb0cd663",
-      "generatedAt": "2026-11-11T22:38:38.084Z"
+      "commit": "13d6b849b8252e824a8dfd6c8fad47f8b320e4b9",
+      "generatedAt": "2026-12-05T18:22:30.938Z"
     },
-    "unchanged": false
+    "unchanged": true
   },
   "changesTogether": [
     {
@@ -162,7 +143,7 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 1 source file reaches 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "13d6b849b8252e824a8dfd6c8fad47f8b320e4b9",
+  "commit": "8b6dfb728b970160822e4db49c7e7e393974060a",
   "defaultBranch": "main",
   "derived": "11 parts, mostly Rust (35 files), CSS (2), PowerShell (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 3 doors; CI and runforge each reach 3 parts, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages. runforge is a command built from crates/runforge (nothing ships it).",
   "doors": [
@@ -389,9 +370,9 @@
       "to": "workbench"
     }
   ],
-  "engine": "1.26.0",
+  "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-05T18:22:30.938Z",
+  "generatedAt": "2026-12-05T20:03:40.190Z",
   "limits": [
     "3 writes and 1 read use paths built at run time and are not named here.",
     "5 writes and 6 reads go to a path their caller passes, not to this repository.",
