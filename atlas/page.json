@@ -40,30 +40,43 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 2,
-      "changed": 8,
+      "added": 0,
+      "changed": 5,
       "moved": 0,
-      "parts": 4,
+      "parts": 3,
       "removed": 0
     },
     "items": [
       {
-        "kind": "landing",
-        "sentence": "crates/runforge-core/tests/fixtures/tool_specs.json is now read by crates/runforge-core/src/session.rs.",
+        "kind": "door",
+        "sentence": "CI's pull request trigger now also names `**/*.rs`, `**/Cargo.toml`, `.github/workflows/**`, `Cargo.lock`, `atlas/**` and `deny.toml`.",
         "subjects": [
-          "crates/runforge-core/tests/fixtures/tool_specs.json",
-          "crates/runforge-core/src/session.rs"
+          ".github/workflows/ci.yml"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "CI's push trigger now also names `**/*.rs`, `**/Cargo.toml`, `.github/workflows/**`, `Cargo.lock`, `atlas/**` and `deny.toml`.",
+        "subjects": [
+          ".github/workflows/ci.yml"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "CI now also starts by hand.",
+        "subjects": [
+          ".github/workflows/ci.yml"
         ]
       },
       {
         "kind": "counts",
-        "sentence": "2 files added and 8 changed content, across 4 parts.",
+        "sentence": "5 files changed content, across 3 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "8d5955e254d0e3ab79ddcd482379710daacc848d",
-      "generatedAt": "2026-10-07T01:23:44.566Z"
+      "commit": "ca3aae27d22558f4614bee436704c63dcb0cd663",
+      "generatedAt": "2026-11-11T22:38:38.084Z"
     },
     "unchanged": false
   },
@@ -149,7 +162,7 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 1 source file reaches 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "ca3aae27d22558f4614bee436704c63dcb0cd663",
+  "commit": "13d6b849b8252e824a8dfd6c8fad47f8b320e4b9",
   "defaultBranch": "main",
   "derived": "11 parts, mostly Rust (35 files), CSS (2), PowerShell (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 3 doors; CI and runforge each reach 3 parts, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages. runforge is a command built from crates/runforge (nothing ships it).",
   "doors": [
@@ -208,8 +221,9 @@
       ],
       "stages": [],
       "triggers": [
-        "on a pull request",
-        "on a push to main"
+        "on a pull request touching 6 paths",
+        "on a push to main touching 6 paths",
+        "or by hand"
       ]
     },
     {
@@ -377,7 +391,7 @@
   ],
   "engine": "1.26.0",
   "generated": [],
-  "generatedAt": "2026-11-11T22:38:38.084Z",
+  "generatedAt": "2026-12-05T18:22:30.938Z",
   "limits": [
     "3 writes and 1 read use paths built at run time and are not named here.",
     "5 writes and 6 reads go to a path their caller passes, not to this repository.",
