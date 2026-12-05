@@ -194,8 +194,8 @@
         "path": ".cargo/audit.toml"
       },
       {
-        "commits": 6,
-        "lines": 99,
+        "commits": 7,
+        "lines": 101,
         "path": ".github/workflows/ci.yml"
       },
       {
@@ -209,13 +209,13 @@
         "path": ".gitignore"
       },
       {
-        "commits": 27,
-        "lines": 91,
+        "commits": 28,
+        "lines": 93,
         "path": "CHANGELOG.md"
       },
       {
-        "commits": 5,
-        "lines": 4550,
+        "commits": 6,
+        "lines": 4558,
         "path": "Cargo.lock"
       },
       {
@@ -289,8 +289,8 @@
         "path": "SHIP_GATE.md"
       },
       {
-        "commits": 3,
-        "lines": 250,
+        "commits": 4,
+        "lines": 274,
         "path": "atlas/README.md"
       },
       {
@@ -299,18 +299,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 3,
-        "lines": 1040,
+        "commits": 4,
+        "lines": 1149,
         "path": "atlas/page.json"
       },
       {
-        "commits": 3,
-        "lines": 1940,
+        "commits": 4,
+        "lines": 2059,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 3,
-        "lines": 5688,
+        "commits": 4,
+        "lines": 5800,
         "path": "atlas/structure.json"
       },
       {
@@ -519,8 +519,8 @@
         "path": "crates/workbench/tests/fence.rs"
       },
       {
-        "commits": 1,
-        "lines": 56,
+        "commits": 2,
+        "lines": 69,
         "path": "deny.toml"
       },
       {
@@ -709,8 +709,8 @@
         "path": "site/astro.config.mjs"
       },
       {
-        "commits": 1,
-        "lines": 6112,
+        "commits": 2,
+        "lines": 8075,
         "path": "site/package-lock.json"
       },
       {
@@ -804,9 +804,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2026-11-11T22:38:38.084Z",
+  "generatedAt": "2026-12-05T18:22:30.938Z",
   "generatedFrom": {
-    "commit": "ca3aae27d22558f4614bee436704c63dcb0cd663"
+    "commit": "13d6b849b8252e824a8dfd6c8fad47f8b320e4b9"
   },
   "pairs": [
     {
@@ -862,16 +862,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2026-10-06T19:39:13-07:00",
+    "headDate": "2026-12-01T06:01:27-05:00",
     "inScopeFiles": 121,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 38,
+    "qualifyingCommits": 41,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-04-10T02:39:13.000Z",
+    "since": "2026-06-04T11:01:27.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",

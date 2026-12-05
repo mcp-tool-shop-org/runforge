@@ -32,7 +32,7 @@
       "externals": 0,
       "files": [
         {
-          "hash": "9e96188c81ecb76e0d64bf0a16cde80576ca8420e97dc247ecf21692dfff3b53",
+          "hash": "f543db6fa56c7a1a55e65180696ca958c533bc67d12ec509f569ed62b94e059c",
           "path": ".github/workflows/ci.yml"
         },
         {
@@ -189,11 +189,11 @@
           "path": ".gitignore"
         },
         {
-          "hash": "6c17d08fcff837dfb960f8c36983e60d1e95bd02b4ad38bfb3eab0bcaae2fced",
+          "hash": "b80d84ba8d3f09d5e160dc7789a2de257669a6a0e7de913589c3b0b1026b0c12",
           "path": "CHANGELOG.md"
         },
         {
-          "hash": "91704b46b684d9c0d80799d4b8a20884177dbe155583c65227505de2c1a39ccf",
+          "hash": "ab3dd094e3ec56e6f29ef39a0fe61850521c784ddd5401502714dd5657929c30",
           "path": "Cargo.lock"
         },
         {
@@ -257,7 +257,7 @@
           "path": "codecov.yml"
         },
         {
-          "hash": "dff208744e63bc578214e45cf4523b07ef0e8d90d70fafd95edaddbc6be51fbd",
+          "hash": "8756fbe55d2e45c94c40bb6191f18e65bc5f74ad6350aad88680c2791a269a16",
           "path": "deny.toml"
         },
         {
@@ -1238,7 +1238,7 @@
           "path": "site/astro.config.mjs"
         },
         {
-          "hash": "791833e5299efff846e792df71a28eea854648842d335dde8af17fe960eb54aa",
+          "hash": "bfc70d71ae203261f004086b7998e13c4d86bf44cdbf07ccd7382475dc5ef10b",
           "path": "site/package-lock.json"
         },
         {
@@ -2105,13 +2105,32 @@
       ],
       "triggers": [
         {
-          "event": "pull_request"
+          "event": "pull_request",
+          "paths": [
+            "**/*.rs",
+            "**/Cargo.toml",
+            ".github/workflows/**",
+            "Cargo.lock",
+            "atlas/**",
+            "deny.toml"
+          ]
         },
         {
           "branches": [
             "main"
           ],
-          "event": "push"
+          "event": "push",
+          "paths": [
+            "**/*.rs",
+            "**/Cargo.toml",
+            ".github/workflows/**",
+            "Cargo.lock",
+            "atlas/**",
+            "deny.toml"
+          ]
+        },
+        {
+          "event": "workflow_dispatch"
         }
       ],
       "uses": [
@@ -2344,7 +2363,7 @@
   ],
   "engine": "1.26.0",
   "generatedFrom": {
-    "commit": "ca3aae27d22558f4614bee436704c63dcb0cd663",
+    "commit": "13d6b849b8252e824a8dfd6c8fad47f8b320e4b9",
     "tracked": 116
   },
   "landings": [

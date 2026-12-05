@@ -1,6 +1,6 @@
 # runforge: how it works
 
-Mapped at 2026-11-11 from commit ca3aae2 by Atlas 1.26.0.
+Mapped at 2026-12-05 from commit 13d6b84 by Atlas 1.26.0.
 
 ## What this is
 
@@ -8,14 +8,16 @@ A Windows instrument for fine-tuning runs: it draws every stored sample from a f
 
 11 parts, mostly Rust (35 files), CSS (2), PowerShell (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 3 doors; CI and runforge each reach 3 parts, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages. runforge is a command built from crates/runforge (nothing ships it).
 
-## What changed since 2026-10-07 (8d5955e)
+## What changed since 2026-11-11 (ca3aae2)
 
-- crates/runforge-core/tests/fixtures/tool_specs.json is now read by crates/runforge-core/src/session.rs.
-- 2 files added and 8 changed content, across 4 parts.
+- CI's pull request trigger now also names `**/*.rs`, `**/Cargo.toml`, `.github/workflows/**`, `Cargo.lock`, `atlas/**` and `deny.toml`.
+- CI's push trigger now also names `**/*.rs`, `**/Cargo.toml`, `.github/workflows/**`, `Cargo.lock`, `atlas/**` and `deny.toml`.
+- CI now also starts by hand.
+- 5 files changed content, across 3 parts.
 
 ## What comes in
 
-1. **CI.** On a pull request; on a push to main. Runs crates/runforge-core/src/expr.rs, crates/runforge-core/src/parse.rs, crates/runforge-core/src/report.rs and 18 more; checks crates/runforge-core/src/lib.rs and crates/workbench/src/lib.rs.
+1. **CI.** On a pull request touching 6 paths; on a push to main touching 6 paths; or by hand. Runs crates/runforge-core/src/expr.rs, crates/runforge-core/src/parse.rs, crates/runforge-core/src/report.rs and 18 more; checks crates/runforge-core/src/lib.rs and crates/workbench/src/lib.rs.
 2. **Deploy site to GitHub Pages.** On a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
 3. **runforge** (a command built from crates/runforge, which nothing ships). Runs crates/runforge/src/main.rs.
 
