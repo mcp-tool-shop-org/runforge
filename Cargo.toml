@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/workbench", "crates/runforge-core", "crates/runforge"]
+exclude = ["fuzz"]
 
 [workspace.package]
 version = "2.0.0"

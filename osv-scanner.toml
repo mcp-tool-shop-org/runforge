@@ -1,0 +1,16 @@
+# osv-scanner policy for Cargo.lock. Mirrors .cargo/audit.toml and deny.toml.
+# RunForge ships for Windows only (x86_64-pc-windows-msvc); these three
+# informational unmaintained notices are pulled solely by Linux-only
+# accesskit_unix -> atspi-common -> zbus 5 (never compiled or linked on Windows).
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0370"
+reason = "Unmaintained (not vulnerable; merged into zbus 6.0.0). Linux-only via eframe/accesskit -> accesskit_unix -> zbus 5; RunForge ships for Windows only and keeps eframe/accesskit for Windows UI Automation."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0371"
+reason = "Unmaintained (not vulnerable; merged into zbus 6.0.0). Linux-only via eframe/accesskit -> accesskit_unix -> zbus 5; RunForge ships for Windows only and keeps eframe/accesskit for Windows UI Automation."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0372"
+reason = "Unmaintained (not vulnerable; merged into zbus 6.0.0). Linux-only via eframe/accesskit -> accesskit_unix -> zbus 5; RunForge ships for Windows only and keeps eframe/accesskit for Windows UI Automation."
