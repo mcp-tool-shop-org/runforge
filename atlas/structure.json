@@ -9,7 +9,7 @@
       "externals": 0,
       "files": [
         {
-          "hash": "caf15ca564797a9ca10fa8bce441cbec3116f61db98e0d4123d528c7e04e4395",
+          "hash": "21c5bd628f6b352c3004569eed781625bf438c66dd3eb20395182638ff377cfa",
           "path": ".cargo/audit.toml"
         }
       ],
@@ -32,12 +32,20 @@
       "externals": 0,
       "files": [
         {
-          "hash": "5a4882aeee63a3aa22be554457cf02da020dfd6ec67b89fd70522464af965613",
+          "hash": "0bf533ea4a66bf56ebf4dd850d3caf1222dafc5427b9a366d929b036de321d89",
+          "path": ".github/dependabot.yml"
+        },
+        {
+          "hash": "182e93a7d03edd8751b362b6609a3a85301439ad26d0cd651090a37b61c82218",
           "path": ".github/workflows/ci.yml"
         },
         {
-          "hash": "fe1db5f18ca42c6e2363f0860db9c117b03a6bff39b375189f7c9d2f1882b4a1",
+          "hash": "ff1d3c6fddb8288ff5ab883a087f014c227ac870f988646c9016566ae0853a4c",
           "path": ".github/workflows/pages.yml"
+        },
+        {
+          "hash": "585475769e01e12d297ad2fdee70ab1aba616c1c982bc0c452a31edc282181dd",
+          "path": ".github/workflows/scorecard.yml"
         }
       ],
       "globs": [
@@ -90,6 +98,88 @@
       "name": "docs",
       "origin": "authored",
       "role": "docs",
+      "testedBy": 0,
+      "unresolvedSites": 0
+    },
+    {
+      "dynamicReads": 0,
+      "dynamicSpawns": 0,
+      "dynamicSpawnsInTests": 0,
+      "dynamicWrites": 0,
+      "entryPoints": [
+        "fuzz/fuzz_targets/formula_expr.rs",
+        "fuzz/fuzz_targets/history_json.rs",
+        "fuzz/fuzz_targets/wording_fence.rs"
+      ],
+      "externals": 0,
+      "files": [
+        {
+          "hash": "f62d203a4c5809d99028254b0985bb6ee0212aa2d9c6700a52443f796dff2943",
+          "path": "fuzz/.gitignore"
+        },
+        {
+          "hash": "33c4b59a74b0d56c0fd7aa94095bf3ccf9be3b913844a197c150e73ed855f549",
+          "path": "fuzz/Cargo.toml"
+        },
+        {
+          "hash": "a4458a4b0805f5eed9af7bb94b54384f4b7d61ad86e74442e1460bfc2b8118d2",
+          "path": "fuzz/README.md"
+        },
+        {
+          "hash": "8e970f26e491b676a4fd056025a2f63e28cba648ff796b8424381b19b7ded508",
+          "importsFiles": [
+            "crates/runforge-core/src/lib.rs",
+            "crates/workbench/src/lib.rs"
+          ],
+          "path": "fuzz/fuzz_targets/formula_expr.rs"
+        },
+        {
+          "hash": "d6b925c01bacec395b77db93f7b366c9aa6beab160d5749bca6d80362a37a605",
+          "importsFiles": [
+            "crates/runforge-core/src/lib.rs"
+          ],
+          "path": "fuzz/fuzz_targets/history_json.rs"
+        },
+        {
+          "failurePaths": [
+            {
+              "in": "measure",
+              "kind": "err",
+              "line": 46
+            }
+          ],
+          "hash": "6e4f25f09a5bb8988186078658fd8230a33c06ad759f85b63cbeef4e0ac293a4",
+          "importsFiles": [
+            "crates/runforge-core/src/lib.rs",
+            "crates/workbench/src/lib.rs"
+          ],
+          "path": "fuzz/fuzz_targets/wording_fence.rs",
+          "sequences": [
+            {
+              "calls": [
+                {
+                  "line": 64,
+                  "name": "split_knobs",
+                  "target": {
+                    "file": "crates/workbench/src/lib.rs"
+                  }
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "fixture_board"
+            }
+          ]
+        }
+      ],
+      "globs": [
+        "fuzz/**"
+      ],
+      "importConfidence": "full",
+      "name": "fuzz",
+      "origin": "authored",
+      "role": "code",
       "testedBy": 0,
       "unresolvedSites": 0
     },
@@ -185,19 +275,19 @@
       "externals": 0,
       "files": [
         {
-          "hash": "d3895f006fdd002ef1952b2da3c957f4672f283e918c755b2d7575dd50d3eafc",
+          "hash": "b6b8c6ec2a2797da8a2ef8083c1a83f7f9f8948bc8d2915a6105c1848593b4b0",
           "path": ".gitignore"
         },
         {
-          "hash": "b80d84ba8d3f09d5e160dc7789a2de257669a6a0e7de913589c3b0b1026b0c12",
+          "hash": "5afc6b76c4dbd26b7c92230dbf6ab185f1d98c4dc6b7ad7983f51d6b135e469e",
           "path": "CHANGELOG.md"
         },
         {
-          "hash": "ab3dd094e3ec56e6f29ef39a0fe61850521c784ddd5401502714dd5657929c30",
+          "hash": "c1b7ebed00a99317c0c65041324c8d71a8c22924b8b970400815526593e89bcc",
           "path": "Cargo.lock"
         },
         {
-          "hash": "51128f1f083b1abf471a1070a4c5316535aa4d4d664cb5b5dcdda84f2a42667f",
+          "hash": "e5ed73db2d3c04debe4df95dc29aa326ed3dbb4c03c90cd464fdd5e1592aa5a3",
           "path": "Cargo.toml"
         },
         {
@@ -229,7 +319,7 @@
           "path": "README.ja.md"
         },
         {
-          "hash": "39882f789481a8beca23cab400277d60f4827fb905ad608f35c9ab9515514add",
+          "hash": "dc7fde6f16d599721dab131a75cce221783b4633c7d2e442c5a7256ad395f9bd",
           "path": "README.md"
         },
         {
@@ -257,8 +347,12 @@
           "path": "codecov.yml"
         },
         {
-          "hash": "8756fbe55d2e45c94c40bb6191f18e65bc5f74ad6350aad88680c2791a269a16",
+          "hash": "b9f315d3903cdd91a0e9ee4c82d0e72e222d667fd6078747eb3d6ee2b9ac7bf7",
           "path": "deny.toml"
+        },
+        {
+          "hash": "7486b765b7915702086f8f83852f645542f2d212f8ef39027e3773299361740f",
+          "path": "osv-scanner.toml"
         },
         {
           "hash": "a7a23801522d469e93021507fc88e9f5651056fce0e6aa22b3d3157c5f3dc6fe",
@@ -286,7 +380,7 @@
       "externals": 0,
       "files": [
         {
-          "hash": "ac89e41af8c88a824cccd6afd89941c6b406fefeba3e0ca90cc6c93da88c4b82",
+          "hash": "b3ce3192462ff996012e0189960ca5f3a363dd7259fb157ee48253f6b5699ce4",
           "path": "crates/runforge/Cargo.toml"
         },
         {
@@ -1093,6 +1187,15 @@
           "path": "crates/runforge-core/tests/fixtures/tool_specs.json"
         },
         {
+          "hash": "0ad41a9d5adfde6113beff5850691123c3bb635f70400558e59c26def2cb2fd8",
+          "importsFiles": [
+            "crates/runforge-core/src/lib.rs"
+          ],
+          "library": "crates/runforge-core/src/lib.rs",
+          "path": "crates/runforge-core/tests/fuzz_corpus.rs",
+          "testsInside": true
+        },
+        {
           "hash": "f849e8d1191403dc88ad6605bfc9684871fd290eae1ec836c78a5584727170ce",
           "importsFiles": [
             "crates/runforge-core/src/lib.rs"
@@ -1132,7 +1235,7 @@
       "testRunners": [
         "cargo test"
       ],
-      "testedBy": 10,
+      "testedBy": 11,
       "unresolvedSites": 0
     },
     {
@@ -1972,6 +2075,15 @@
           "library": "crates/workbench/src/lib.rs",
           "path": "crates/workbench/tests/fence.rs",
           "testsInside": true
+        },
+        {
+          "hash": "7fb38a1b36eccb95992ee186b247a4f89b1cd82e4b766a6d02d36abd6b2808e1",
+          "importsFiles": [
+            "crates/workbench/src/lib.rs"
+          ],
+          "library": "crates/workbench/src/lib.rs",
+          "path": "crates/workbench/tests/fuzz_corpus.rs",
+          "testsInside": true
         }
       ],
       "globs": [
@@ -1995,7 +2107,7 @@
       "testRunners": [
         "cargo test"
       ],
-      "testedBy": 9,
+      "testedBy": 11,
       "unresolvedSites": 0
     }
   ],
@@ -2125,12 +2237,12 @@
         {
           "boundary": "runforge-core",
           "depth": 0,
-          "files": 18
+          "files": 19
         },
         {
           "boundary": "workbench",
           "depth": 0,
-          "files": 10
+          "files": 11
         }
       ],
       "readers": [],
@@ -2294,7 +2406,7 @@
       "tests": [
         {
           "coverage": true,
-          "files": 21,
+          "files": 23,
           "job": "test",
           "runner": "cargo test",
           "step": "Test"
@@ -2306,10 +2418,12 @@
           "paths": [
             "**/*.rs",
             "**/Cargo.toml",
+            ".cargo/**",
             ".github/workflows/**",
             "Cargo.lock",
             "atlas/**",
-            "deny.toml"
+            "deny.toml",
+            "osv-scanner.toml"
           ]
         },
         {
@@ -2320,10 +2434,12 @@
           "paths": [
             "**/*.rs",
             "**/Cargo.toml",
+            ".cargo/**",
             ".github/workflows/**",
             "Cargo.lock",
             "atlas/**",
-            "deny.toml"
+            "deny.toml",
+            "osv-scanner.toml"
           ]
         },
         {
@@ -2488,6 +2604,75 @@
       "checksCount": 0,
       "commands": [],
       "elsewhere": [],
+      "file": ".github/workflows/scorecard.yml",
+      "jobs": [
+        {
+          "basis": "declared",
+          "name": "analysis",
+          "runsOn": [
+            {
+              "labels": [
+                "ubuntu-latest"
+              ],
+              "platform": {
+                "cpu": "x64",
+                "libc": "glibc",
+                "os": "linux"
+              }
+            }
+          ]
+        }
+      ],
+      "landings": [],
+      "mentions": [],
+      "name": "OpenSSF Scorecard",
+      "permissions": [
+        "actions:read",
+        "contents:read",
+        "id-token:write",
+        "security-events:write"
+      ],
+      "pushes": false,
+      "reach": [],
+      "readers": [],
+      "runs": [],
+      "runsCount": 0,
+      "secrets": [],
+      "sends": {
+        "deploysPages": false,
+        "dispatchesTo": [],
+        "opensIssues": false,
+        "opensIssuesOnFailure": false,
+        "opensPullRequests": false,
+        "publishes": false,
+        "publishesTo": [],
+        "releases": false
+      },
+      "stages": [],
+      "triggers": [
+        {
+          "event": "branch_protection_rule"
+        },
+        {
+          "cron": "29 17 * * 2",
+          "event": "schedule"
+        },
+        {
+          "event": "workflow_dispatch"
+        }
+      ],
+      "uses": [
+        "actions/checkout",
+        "actions/upload-artifact",
+        "github/codeql-action/upload-sarif",
+        "ossf/scorecard-action"
+      ],
+      "usesWorkflowToken": false
+    },
+    {
+      "checksCount": 0,
+      "commands": [],
+      "elsewhere": [],
       "file": "crates/runforge/Cargo.toml",
       "kind": "command",
       "landings": [],
@@ -2544,9 +2729,202 @@
       "unshipped": true,
       "uses": [],
       "usesWorkflowToken": false
+    },
+    {
+      "checksCount": 0,
+      "commands": [],
+      "elsewhere": [],
+      "file": "fuzz/Cargo.toml",
+      "kind": "command",
+      "landings": [],
+      "mentions": [],
+      "name": "formula_expr",
+      "permissions": [],
+      "pushes": false,
+      "reach": [
+        {
+          "boundary": "fuzz",
+          "depth": 0,
+          "files": 1
+        },
+        {
+          "boundary": "runforge-core",
+          "depth": 1,
+          "enters": {
+            "file": "crates/runforge-core/src/lib.rs",
+            "from": "fuzz/fuzz_targets/formula_expr.rs"
+          },
+          "files": 14
+        },
+        {
+          "boundary": "workbench",
+          "depth": 1,
+          "enters": {
+            "file": "crates/workbench/src/lib.rs",
+            "from": "fuzz/fuzz_targets/formula_expr.rs"
+          },
+          "files": 8
+        }
+      ],
+      "readers": [],
+      "runs": [
+        {
+          "path": "fuzz/fuzz_targets/formula_expr.rs",
+          "runKind": "executes"
+        }
+      ],
+      "runsCount": 1,
+      "secrets": [],
+      "sends": {
+        "deploysPages": false,
+        "dispatchesTo": [],
+        "opensIssues": false,
+        "opensIssuesOnFailure": false,
+        "opensPullRequests": false,
+        "publishes": false,
+        "publishesTo": [],
+        "releases": false
+      },
+      "stages": [],
+      "triggers": [],
+      "unshipped": true,
+      "uses": [],
+      "usesWorkflowToken": false
+    },
+    {
+      "checksCount": 0,
+      "commands": [],
+      "elsewhere": [],
+      "file": "fuzz/Cargo.toml",
+      "kind": "command",
+      "landings": [],
+      "mentions": [],
+      "name": "history_json",
+      "permissions": [],
+      "pushes": false,
+      "reach": [
+        {
+          "boundary": "fuzz",
+          "depth": 0,
+          "files": 1
+        },
+        {
+          "boundary": "runforge-core",
+          "depth": 1,
+          "enters": {
+            "file": "crates/runforge-core/src/lib.rs",
+            "from": "fuzz/fuzz_targets/history_json.rs"
+          },
+          "files": 14
+        },
+        {
+          "boundary": "workbench",
+          "depth": 2,
+          "enters": {
+            "file": "crates/workbench/src/lib.rs",
+            "from": "crates/runforge-core/src/lib.rs"
+          },
+          "files": 8
+        }
+      ],
+      "readers": [],
+      "runs": [
+        {
+          "path": "fuzz/fuzz_targets/history_json.rs",
+          "runKind": "executes"
+        }
+      ],
+      "runsCount": 1,
+      "secrets": [],
+      "sends": {
+        "deploysPages": false,
+        "dispatchesTo": [],
+        "opensIssues": false,
+        "opensIssuesOnFailure": false,
+        "opensPullRequests": false,
+        "publishes": false,
+        "publishesTo": [],
+        "releases": false
+      },
+      "stages": [],
+      "triggers": [],
+      "unshipped": true,
+      "uses": [],
+      "usesWorkflowToken": false
+    },
+    {
+      "checksCount": 0,
+      "commands": [],
+      "elsewhere": [],
+      "file": "fuzz/Cargo.toml",
+      "kind": "command",
+      "landings": [],
+      "mentions": [],
+      "name": "wording_fence",
+      "permissions": [],
+      "pushes": false,
+      "reach": [
+        {
+          "boundary": "fuzz",
+          "depth": 0,
+          "files": 1
+        },
+        {
+          "boundary": "runforge-core",
+          "depth": 1,
+          "enters": {
+            "file": "crates/runforge-core/src/lib.rs",
+            "from": "fuzz/fuzz_targets/wording_fence.rs"
+          },
+          "files": 14
+        },
+        {
+          "boundary": "workbench",
+          "depth": 1,
+          "enters": {
+            "file": "crates/workbench/src/lib.rs",
+            "from": "fuzz/fuzz_targets/wording_fence.rs"
+          },
+          "files": 8
+        }
+      ],
+      "readers": [],
+      "runs": [
+        {
+          "path": "fuzz/fuzz_targets/wording_fence.rs",
+          "runKind": "executes"
+        }
+      ],
+      "runsCount": 1,
+      "secrets": [],
+      "sends": {
+        "deploysPages": false,
+        "dispatchesTo": [],
+        "opensIssues": false,
+        "opensIssuesOnFailure": false,
+        "opensPullRequests": false,
+        "publishes": false,
+        "publishesTo": [],
+        "releases": false
+      },
+      "stages": [],
+      "triggers": [],
+      "unshipped": true,
+      "uses": [],
+      "usesWorkflowToken": false
     }
   ],
   "edges": [
+    {
+      "from": "fuzz",
+      "kind": "file",
+      "to": "runforge-core"
+    },
+    {
+      "from": "fuzz",
+      "kind": "file",
+      "to": "workbench"
+    },
     {
       "from": "runforge",
       "kind": "file",
@@ -2560,8 +2938,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "8b6dfb728b970160822e4db49c7e7e393974060a",
-    "tracked": 116
+    "commit": "140f587989ac5e8ed7193e420de860bf7026331a",
+    "tracked": 127
   },
   "landings": [
     {
@@ -2597,6 +2975,11 @@
           "by": "crates/runforge/Cargo.toml",
           "call": "configuration",
           "confidence": "config"
+        },
+        {
+          "by": "fuzz/Cargo.toml",
+          "call": "configuration",
+          "confidence": "config"
         }
       ],
       "target": "crates/runforge-core",
@@ -2629,9 +3012,47 @@
           "by": "crates/runforge/Cargo.toml",
           "call": "configuration",
           "confidence": "config"
+        },
+        {
+          "by": "fuzz/Cargo.toml",
+          "call": "configuration",
+          "confidence": "config"
         }
       ],
       "target": "crates/workbench",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "fuzz/Cargo.toml",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
+      "target": "fuzz/fuzz_targets/formula_expr.rs",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "fuzz/Cargo.toml",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
+      "target": "fuzz/fuzz_targets/history_json.rs",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "fuzz/Cargo.toml",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
+      "target": "fuzz/fuzz_targets/wording_fence.rs",
       "writers": []
     },
     {
@@ -2735,6 +3156,6 @@
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 21,
+  "testFiles": 23,
   "unassigned": []
 }

@@ -14,10 +14,6 @@ targets = [{ triple = "x86_64-pc-windows-msvc" }]
 allow = ["MIT", "Apache-2.0", "Unlicense", "BSD-1-Clause", "0BSD", "Zlib"]
 confidence-threshold = 0.95
 exceptions = [
-    # tiny-skia, reached through winit's Linux window decorations.
-    { crate = "arrayref", allow = ["BSD-2-Clause"] },
-    { crate = "tiny-skia", allow = ["BSD-3-Clause"] },
-    { crate = "tiny-skia-path", allow = ["BSD-3-Clause"] },
     # Windows clipboard, reached through egui-winit and arboard.
     { crate = "clipboard-win", allow = ["BSL-1.0"] },
     { crate = "error-code", allow = ["BSL-1.0"] },

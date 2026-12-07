@@ -1,6 +1,12 @@
-# Same advisory deny.toml already ignores. ttf-parser is unmaintained,
-# pulled in by winit for Linux window decorations, with no safe upgrade.
-# RunForge does not call it.
+# Linux-only unmaintained notices (merged into zbus 6.0.0; not vulnerabilities).
+# RunForge ships for Windows only (x86_64-pc-windows-msvc), so accesskit_unix
+# and zbus 5 are never compiled or linked. Upstream accesskit_unix has no
+# zbus 6 release yet, and eframe's accesskit feature stays enabled for Windows
+# UI Automation and screen readers.
 
 [advisories]
-ignore = ["RUSTSEC-2026-0192"]
+ignore = [
+    "RUSTSEC-2026-0370",
+    "RUSTSEC-2026-0371",
+    "RUSTSEC-2026-0372",
+]

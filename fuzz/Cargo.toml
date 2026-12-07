@@ -1,0 +1,37 @@
+[package]
+name = "runforge-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+runforge-core = { path = "../crates/runforge-core" }
+serde_json = "1"
+workbench = { path = "../crates/workbench" }
+
+[[bin]]
+name = "history_json"
+path = "fuzz_targets/history_json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "formula_expr"
+path = "fuzz_targets/formula_expr.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "wording_fence"
+path = "fuzz_targets/wording_fence.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+- OpenSSF supply-chain and dependency hardening:
+  - Disabled Linux-only default features on `eframe` (keeping `accesskit`, `default_fonts`, `links`, and `wgpu`) and `rfd`, removing `ttf-parser` (`RUSTSEC-2026-0192`), `sctk-adwaita`, `tiny-skia`, and `ashpd` from `Cargo.lock`, and pruned the corresponding stale license exceptions from `deny.toml`.
+  - Updated `Cargo.lock`: `rustix` 1.1.5 -> 1.1.6 (`RUSTSEC-2026-0486`), `tokio` 1.53.2 -> 1.54.1 (`RUSTSEC-2026-0386`), plus yanked crates `async-executor` 1.14.0 -> 1.14.1, `clipboard-win` 5.4.1 -> 5.5.0, and `pin-project-lite` 0.2.17 -> 0.2.19.
+  - Added `osv-scanner.toml` and updated `.cargo/audit.toml` to scope the three Linux-only unmaintained `accesskit_unix` / `zbus 5` notices (`RUSTSEC-2026-0370`, `RUSTSEC-2026-0371`, `RUSTSEC-2026-0372`) that are never compiled on Windows while keeping Windows UI Automation (`eframe/accesskit`) active.
+  - Hardened `.github/workflows/ci.yml` and `.github/workflows/pages.yml` with top-level `permissions: {}`, minimal job-level permissions, `persist-credentials: false`, and full 40-char commit SHA pins on all GitHub Actions; added `.github/dependabot.yml` with `open-pull-requests-limit: 0` (security-updates-only) for `github-actions`, `cargo`, and `/site` `npm`.
+  - Added standalone `fuzz/` (`cargo-fuzz` / `libfuzzer-sys`) targets (`history_json`, `formula_expr`, `wording_fence`) and deterministic CI seed-corpus tests in `crates/runforge-core/tests/fuzz_corpus.rs` and `crates/workbench/tests/fuzz_corpus.rs`.
+  - Added the OpenSSF Scorecard badge to `README.md`.
+
 - Dependency lockfile bump (`Cargo.lock`): `url` 2.5.8 -> 2.5.9 (with `form_urlencoded` 1.2.2 -> 1.2.3) for RUSTSEC-2026-0592.
 
 Workbench wording fixes, found in ScalarScope's live sessions:

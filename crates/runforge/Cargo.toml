@@ -11,9 +11,14 @@ authors.workspace = true
 [dependencies]
 workbench = { path = "../workbench" }
 anyhow = "1"
-eframe = "0.36"
+eframe = { version = "0.36", default-features = false, features = [
+    "accesskit",
+    "default_fonts",
+    "links",
+    "wgpu",
+] }
 egui_plot = "0.37"
-rfd = "0.15"
+rfd = { version = "0.15", default-features = false }
 runforge-core = { path = "../runforge-core" }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 
