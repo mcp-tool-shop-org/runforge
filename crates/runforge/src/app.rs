@@ -117,7 +117,7 @@ pub struct RunForgeApp {
     log: VecDeque<String>,
     /// True while the last log line is a carriage-return progress revision.
     log_open: bool,
-    session: Option<Box<dyn Session>>,
+    session: Option<(PathBuf, Box<dyn Session>)>,
     /// Train, Eval, or Export captured while the PATH walk is still running.
     held: Option<HeldLaunch>,
     /// The latest tool answer had no finished result yet.
@@ -172,6 +172,7 @@ impl RunForgeApp {
     }
 
     fn load_folder(&mut self, folder: PathBuf) {
+        self.held = None;
         match load_folder(&folder) {
             Ok((path, history)) => {
                 self.clear_series();
@@ -245,6 +246,7 @@ impl RunForgeApp {
                 if let Err(error) = record_weighing(&self.prefs_dir, &weighed_now(&board, &today)) {
                     self.note = format!("could not keep the weighing: {error}");
                 }
+                self.tool_pending = false;
                 self.history = None;
                 self.selected = None;
                 self.compare = None;
@@ -464,7 +466,6 @@ impl RunForgeApp {
 impl eframe::App for RunForgeApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.poll_session();
-        self.resume_held();
         let visuals = match self.prefs.theme {
             Theme::Dark => egui::Visuals::dark(),
             Theme::Light => egui::Visuals::light(),
@@ -489,6 +490,8 @@ impl eframe::App for RunForgeApp {
             ui.add_space(24.0);
             ui.label("Open a folder. Backpropagate writes run_history.json. A series folder holds run-config files, in the folder or one level down.");
         }
+        // Process Stop, edits and folder changes before a pending lookup can launch.
+        self.resume_held();
         if self.session.is_some() || self.held.is_some() || self.tool_pending || self.ask.is_some()
         {
             ui.ctx()
@@ -557,14 +560,24 @@ impl RunForgeApp {
         ui.separator();
         ui.horizontal(|ui| {
             ui.label("Model");
-            ui.add(egui::TextEdit::singleline(&mut self.model).desired_width(160.0));
+            if ui
+                .add(egui::TextEdit::singleline(&mut self.model).desired_width(160.0))
+                .changed()
+            {
+                self.held = None;
+            }
             ui.label("Data file");
             ui.label(&data_label);
             if ui.button("Browse").clicked() {
                 self.on_browse();
             }
             ui.label("Steps");
-            ui.add(egui::TextEdit::singleline(&mut self.steps).desired_width(72.0));
+            if ui
+                .add(egui::TextEdit::singleline(&mut self.steps).desired_width(72.0))
+                .changed()
+            {
+                self.held = None;
+            }
             ui.label("Output folder");
             ui.add(
                 egui::TextEdit::singleline(&mut output_field)
@@ -661,7 +674,8 @@ impl RunForgeApp {
                             }
                         },
                     );
-                    if select {
+                    if select && !chosen {
+                        self.held = None;
                         self.selected = Some(row.file_index);
                     }
                     if compare {
@@ -700,6 +714,7 @@ impl RunForgeApp {
             return;
         }
         if self.selected.is_none() {
+            self.held = None;
             self.selected = Some(file_index);
             return;
         }
@@ -708,7 +723,7 @@ impl RunForgeApp {
 
     fn poll_session(&mut self) {
         let (lines, code) = {
-            let Some(session) = self.session.as_mut() else {
+            let Some((_, session)) = self.session.as_mut() else {
                 return;
             };
             let mut lines = session.take_lines();
@@ -724,8 +739,10 @@ impl RunForgeApp {
         let Some(code) = code else {
             return;
         };
-        self.session = None;
-        if let Some(folder) = self.output_dir() {
+        // Completion belongs to the launch folder, even if the user navigated away.
+        if let Some((folder, _)) = self.session.take()
+            && self.output_dir().as_ref() == Some(&folder)
+        {
             self.load_folder(folder);
         }
         if self.note.is_empty() {
@@ -734,6 +751,7 @@ impl RunForgeApp {
     }
 
     fn output_dir(&self) -> Option<PathBuf> {
+        self.history.as_ref()?;
         self.opened_file
             .as_ref()
             .and_then(|path| path.parent())
@@ -747,6 +765,8 @@ impl RunForgeApp {
     }
 
     fn begin(&mut self) -> Result<Begin, &'static str> {
+        // Even an invalid replacement request supersedes the previous click.
+        self.held = None;
         bust_tool_cache();
         if self.session.is_some() {
             return Err(ALREADY_RUNNING);
@@ -768,7 +788,6 @@ impl RunForgeApp {
     fn finish_begin(&mut self, begin: Begin, args: Vec<String>) {
         match begin {
             Begin::Now(program, cwd) => {
-                self.held = None;
                 self.launch(program, args, cwd);
             }
             Begin::Later(cwd) => {
@@ -794,13 +813,16 @@ impl RunForgeApp {
         let Some(held) = self.held.take() else {
             return;
         };
-        self.launch(program, held.args, held.cwd);
+        if self.output_dir().as_ref() == Some(&held.cwd) {
+            self.launch(program, held.args, held.cwd);
+        }
     }
 
     fn on_browse(&mut self) {
         let Some(path) = (self.ask_data)() else {
             return;
         };
+        self.held = None;
         self.data_file = Some(path);
     }
 
@@ -872,7 +894,11 @@ impl RunForgeApp {
     }
 
     fn on_stop(&mut self) {
-        let Some(session) = self.session.as_mut() else {
+        if self.held.take().is_some() {
+            self.note = "Pending launch cancelled.".to_string();
+            return;
+        }
+        let Some((_, session)) = self.session.as_mut() else {
             self.note = NOTHING_RUNNING.to_string();
             return;
         };
@@ -880,9 +906,14 @@ impl RunForgeApp {
     }
 
     fn launch(&mut self, program: PathBuf, args: Vec<String>, cwd: PathBuf) {
-        match (self.start)(LaunchRequest { program, args, cwd }) {
+        let request = LaunchRequest {
+            program,
+            args,
+            cwd: cwd.clone(),
+        };
+        match (self.start)(request) {
             Ok(session) => {
-                self.session = Some(session);
+                self.session = Some((cwd, session));
                 self.log.clear();
                 self.log_open = false;
                 self.note.clear();
@@ -1805,11 +1836,14 @@ mod tests {
     fn a_running_session_requests_another_frame() {
         let dir = scratch("repaint");
         let mut app = RunForgeApp::open(dir);
-        app.session = Some(Box::new(Scripted {
-            lines: Vec::new(),
-            running: true,
-            stopped: Arc::new(AtomicBool::new(false)),
-        }));
+        app.session = Some((
+            PathBuf::new(),
+            Box::new(Scripted {
+                lines: Vec::new(),
+                running: true,
+                stopped: Arc::new(AtomicBool::new(false)),
+            }),
+        ));
         let mut ui = Harness::new();
         let output = ui.show(&mut app, Vec::new());
         let soon = output
@@ -1823,11 +1857,14 @@ mod tests {
     #[test]
     fn a_failed_open_keeps_stop_and_the_log() {
         let (folder, mut app, mut ui) = open_runs("failed-open");
-        app.session = Some(Box::new(Scripted {
-            lines: vec!["still training".to_string()],
-            running: true,
-            stopped: Arc::new(AtomicBool::new(false)),
-        }));
+        app.session = Some((
+            folder.clone(),
+            Box::new(Scripted {
+                lines: vec!["still training".to_string()],
+                running: true,
+                stopped: Arc::new(AtomicBool::new(false)),
+            }),
+        ));
         ui.show(&mut app, Vec::new()).drop_without_applying_deltas();
         let Some(parent) = folder.parent() else {
             panic!("folder");
@@ -1845,11 +1882,14 @@ mod tests {
         assert!(app.history.is_some());
         assert!(app.opened_file.is_some());
         output.drop_without_applying_deltas();
-        app.session = Some(Box::new(Scripted {
-            lines: Vec::new(),
-            running: false,
-            stopped: Arc::new(AtomicBool::new(false)),
-        }));
+        app.session = Some((
+            folder.clone(),
+            Box::new(Scripted {
+                lines: Vec::new(),
+                running: false,
+                stopped: Arc::new(AtomicBool::new(false)),
+            }),
+        ));
         let output = ui.show(&mut app, Vec::new());
         let texts = Harness::texts(&output);
         let reloaded = texts.iter().any(|text| text.contains("Beta"))
@@ -1858,6 +1898,125 @@ mod tests {
                 .all(|text| !text.contains("Open the folder where backpropagate wrote"));
         assert!(reloaded);
         output.drop_without_applying_deltas();
+    }
+
+    fn write_series(folder: &Path) {
+        std::fs::write(
+            folder.join("run-config-seed13.json"),
+            r#"{
+                "seed": 13,
+                "model": "Qwen/Qwen2.5-7B-Instruct",
+                "hyperparameters": {"method": "bf16 LoRA", "lora_r": 16, "target_modules": ["q_proj", "v_proj"]},
+                "training_summary": {"final_loss": 0.7},
+                "saturation_log": {"loss_curve": [
+                    {"epoch": 0.0, "loss": 12.0, "lr": 0.0},
+                    {"epoch": 7.0, "loss": 0.02, "lr": 0.0001},
+                    {"epoch": 8.0, "loss": 0.08, "lr": 0.0}
+                ]}
+            }"#,
+        )
+        .unwrap();
+    }
+
+    fn pending_eval() -> (PathBuf, RunForgeApp) {
+        let dir = scratch("pending-eval");
+        let folder = dir.join("runs");
+        std::fs::create_dir(&folder).unwrap();
+        write_history(&folder);
+        let mut app = RunForgeApp::open(dir.join("prefs"));
+        app.load_folder(folder.clone());
+        app.find_tool = Box::new(|| ToolAnswer::Pending);
+        app.start = Box::new(|_| panic!("stale launch"));
+        app.on_eval();
+        assert!(app.held.is_some());
+        (folder, app)
+    }
+
+    fn assert_cancelled(mut app: RunForgeApp) {
+        app.find_tool = Box::new(|| ToolAnswer::Ready(Some(PathBuf::from("fake"))));
+        app.resume_held();
+        assert!(app.held.is_none());
+        assert!(app.session.is_none());
+    }
+
+    #[test]
+    fn waiting_eval_cannot_survive_stop_invalid_replacement_or_missing_tool() {
+        let (_, mut app) = pending_eval();
+        app.on_stop();
+        assert_cancelled(app);
+
+        let (_, mut app) = pending_eval();
+        app.on_train();
+        assert_eq!(app.note, NEED_DATA);
+        assert_cancelled(app);
+
+        let (_, mut app) = pending_eval();
+        app.find_tool = Box::new(|| ToolAnswer::Ready(None));
+        app.resume_held();
+        assert_eq!(app.note, MISSING_TOOL);
+        assert_cancelled(app);
+    }
+
+    #[test]
+    fn changing_folder_cancels_waiting_eval_even_if_the_user_returns() {
+        let (folder, mut app) = pending_eval();
+        let other = scratch("other-history");
+        write_history(&other);
+        app.load_folder(other);
+        assert!(app.held.is_none());
+        app.load_folder(folder);
+        assert_cancelled(app);
+    }
+
+    fn completed_eval() -> (PathBuf, RunForgeApp) {
+        let (folder, mut app) = pending_eval();
+        app.find_tool = Box::new(|| ToolAnswer::Ready(Some(PathBuf::from("fake"))));
+        app.start = Box::new(|_| {
+            Ok(Box::new(Scripted {
+                lines: vec!["done".to_string()],
+                running: false,
+                stopped: Arc::new(AtomicBool::new(false)),
+            }))
+        });
+        app.resume_held();
+        assert!(app.session.is_some());
+        (folder, app)
+    }
+
+    #[test]
+    fn completion_refreshes_only_its_own_history_once() {
+        let (folder, mut app) = completed_eval();
+        app.selected = None;
+        app.poll_session();
+        assert!(app.selected.is_some());
+        assert!(app.session.is_none());
+        app.selected = None;
+        app.poll_session();
+        assert!(app.selected.is_none());
+
+        let (_, mut app) = completed_eval();
+        app.load_folder(folder.clone());
+        app.selected = None;
+        app.poll_session();
+        assert_eq!(app.output_dir(), Some(folder));
+        assert!(app.selected.is_none());
+        assert!(app.session.is_none());
+        assert_eq!(app.log.back().map(String::as_str), Some("done"));
+    }
+
+    #[test]
+    fn completion_does_not_open_the_parent_of_a_series() {
+        let (folder, mut app) = completed_eval();
+        let series = folder.join("series");
+        std::fs::create_dir(&series).unwrap();
+        write_series(&series);
+        app.load_folder(series.clone());
+        assert!(app.series.is_some());
+        app.poll_session();
+        assert_eq!(app.opened_file, Some(series));
+        assert!(app.history.is_none());
+        assert!(app.series.is_some());
+        assert!(app.session.is_none());
     }
 
     #[test]
@@ -2429,21 +2588,7 @@ mod tests {
         let dir = scratch("series-ui");
         let folder = dir.join("runs");
         std::fs::create_dir(&folder).unwrap();
-        std::fs::write(
-            folder.join("run-config-seed13.json"),
-            r#"{
-                "seed": 13,
-                "model": "Qwen/Qwen2.5-7B-Instruct",
-                "hyperparameters": {"method": "bf16 LoRA", "lora_r": 16, "target_modules": ["q_proj", "v_proj"]},
-                "training_summary": {"final_loss": 0.7},
-                "saturation_log": {"loss_curve": [
-                    {"epoch": 0.0, "loss": 12.0, "lr": 0.0},
-                    {"epoch": 7.0, "loss": 0.02, "lr": 0.0001},
-                    {"epoch": 8.0, "loss": 0.08, "lr": 0.0}
-                ]}
-            }"#,
-        )
-        .unwrap();
+        write_series(&folder);
         let mut app = RunForgeApp::open(dir.join("prefs"));
         let chosen = folder.clone();
         app.ask_folder = Box::new(move |_| Some(chosen.clone()));

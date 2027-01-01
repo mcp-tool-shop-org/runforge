@@ -283,7 +283,7 @@
           "path": "CHANGELOG.md"
         },
         {
-          "hash": "c1b7ebed00a99317c0c65041324c8d71a8c22924b8b970400815526593e89bcc",
+          "hash": "f2cece6102e927c9b93fcd1f3639536282fdc28941a7f1144be4a507ac76b4a5",
           "path": "Cargo.lock"
         },
         {
@@ -400,12 +400,7 @@
             {
               "in": "load_folder",
               "kind": "match-err",
-              "line": 187
-            },
-            {
-              "in": "load_folder",
-              "kind": "match-err",
-              "line": 191
+              "line": 188
             },
             {
               "in": "load_folder",
@@ -413,117 +408,122 @@
               "line": 192
             },
             {
-              "in": "load_series",
+              "in": "load_folder",
               "kind": "match-err",
-              "line": 221
+              "line": 193
             },
             {
               "in": "load_series",
               "kind": "match-err",
-              "line": 239
+              "line": 222
             },
             {
               "in": "load_series",
               "kind": "match-err",
-              "line": 245
+              "line": 240
             },
             {
               "in": "load_series",
               "kind": "match-err",
-              "line": 260
+              "line": 246
             },
             {
               "in": "load_series",
               "kind": "match-err",
-              "line": 264
+              "line": 262
+            },
+            {
+              "in": "load_series",
+              "kind": "match-err",
+              "line": 266
             },
             {
               "in": "instrument",
               "kind": "match-err",
-              "line": 316
+              "line": 318
             },
             {
               "in": "poll_sidecar",
               "kind": "match-err",
-              "line": 366
+              "line": 368
             },
             {
               "in": "poll_sidecar",
               "kind": "match-err",
-              "line": 367
+              "line": 369
             },
             {
               "in": "keep_session",
               "kind": "match-err",
-              "line": 394
+              "line": 396
             },
             {
               "in": "retest_hypotheses",
               "kind": "match-err",
-              "line": 433
+              "line": 435
             },
             {
               "in": "set_theme",
               "kind": "match-err",
-              "line": 448
+              "line": 450
             },
             {
               "in": "save_text",
               "kind": "match-err",
-              "line": 459
+              "line": 461
             },
             {
               "in": "begin",
               "kind": "err",
-              "line": 752
+              "line": 772
             },
             {
               "in": "begin",
               "kind": "err",
-              "line": 756
+              "line": 776
             },
             {
               "in": "begin",
               "kind": "err",
-              "line": 760
+              "line": 780
             },
             {
               "in": "on_train",
               "kind": "match-err",
-              "line": 810
+              "line": 832
             },
             {
               "in": "on_train",
               "kind": "match-err",
-              "line": 824
+              "line": 846
             },
             {
               "in": "on_eval",
               "kind": "match-err",
-              "line": 831
+              "line": 853
             },
             {
               "in": "on_eval",
               "kind": "match-err",
-              "line": 845
+              "line": 867
             },
             {
               "in": "on_export",
               "kind": "match-err",
-              "line": 852
+              "line": 874
             },
             {
               "in": "on_export",
               "kind": "match-err",
-              "line": 870
+              "line": 892
             },
             {
               "in": "launch",
               "kind": "match-err",
-              "line": 890
+              "line": 921
             }
           ],
-          "hash": "b706325ccee942944e1d64c60f741abfbf036c35b7aae6c46112b6a58c109eb6",
+          "hash": "0d121e5c8a1d163bcd589a375d0d0a4d426235ec455d3adf8f67f34bf81fb1df",
           "importsFiles": [
             "crates/runforge-core/src/lib.rs",
             "crates/runforge/src/instrument.rs",
@@ -535,14 +535,14 @@
             {
               "calls": [
                 {
-                  "line": 951,
+                  "line": 982,
                   "name": "finite_points",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
                   }
                 },
                 {
-                  "line": 972,
+                  "line": 1003,
                   "name": "curve_segments",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
@@ -550,7 +550,7 @@
                   "via": "draw_series"
                 },
                 {
-                  "line": 980,
+                  "line": 1011,
                   "name": "finite_points",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
@@ -566,14 +566,14 @@
             {
               "calls": [
                 {
-                  "line": 972,
+                  "line": 1003,
                   "name": "curve_segments",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
                   }
                 },
                 {
-                  "line": 980,
+                  "line": 1011,
                   "name": "finite_points",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
@@ -588,7 +588,7 @@
             {
               "calls": [
                 {
-                  "line": 999,
+                  "line": 1030,
                   "name": "format_f64",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
@@ -603,7 +603,7 @@
             {
               "calls": [
                 {
-                  "line": 1022,
+                  "line": 1053,
                   "name": "format_f64",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
@@ -3008,7 +3008,7 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "0e295813257207cc0d393b88682df8749bdcbd8e",
+    "commit": "7ecd02e301bd8e0d33658ab97d271c00a361ca63",
     "tracked": 128
   },
   "landings": [
