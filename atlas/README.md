@@ -1,31 +1,20 @@
 # runforge: how it works
 
-Mapped at 2026-12-07 from commit 140f587 by Atlas 1.28.0.
+Mapped at 2027-01-01 from commit 0e29581 by Atlas 1.28.0.
 
 ## What this is
 
 A Windows instrument for fine-tuning runs: it draws every stored sample from a folder of run records, writes a report, and gives a local model a workbench. A Rust core library and a workbench crate shared with ScalarScope, with an egui desktop app on top. (written by a person)
 
-12 parts, mostly Rust (40 files), CSS (2), PowerShell (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 7 doors; CI, formula_expr, history_json, runforge and wording_fence each reach 3 parts, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages. formula_expr, history_json, runforge and wording_fence are commands built from crates/runforge and fuzz (nothing ships them).
+12 parts, mostly Rust (41 files), CSS (2), PowerShell (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 7 doors; CI, formula_expr, history_json, runforge and wording_fence each reach 3 parts, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages. formula_expr, history_json, runforge and wording_fence are commands built from crates/runforge and fuzz (nothing ships them).
 
-## What changed since 2026-12-05 (8b6dfb7)
+## What changed since 2026-12-07 (140f587)
 
-- fuzz now imports runforge-core.
-- fuzz now imports workbench.
-- CI's pull request trigger now also names `.cargo/**` and `osv-scanner.toml`.
-- CI's push trigger now also names `.cargo/**` and `osv-scanner.toml`.
-- OpenSSF Scorecard (.github/workflows/scorecard.yml) is a new door. It starts on a `branch_protection_rule` event; on a schedule (`29 17 * * 2`), Tuesday at 17:29 UTC; or by hand. It runs no file this map can see.
-- And 3 more changes to doors.
-- crates/runforge-core/ is now also read by fuzz/Cargo.toml.
-- crates/workbench/ is now also read by fuzz/Cargo.toml.
-- fuzz/fuzz_targets/formula_expr.rs is now read by fuzz/Cargo.toml.
-- And 2 more new writers and readers of places.
-- fuzz is a new part, drawn from `fuzz/**`.
-- 11 files added and 10 changed content, across 7 parts.
+Nothing structural changed since 2026-12-07; 1 file added and 6 changed content.
 
 ## What comes in
 
-1. **CI.** On a pull request touching 8 paths; on a push to main touching 8 paths; or by hand. Runs crates/runforge-core/src/expr.rs, crates/runforge-core/src/parse.rs, crates/runforge-core/src/report.rs and 20 more; checks crates/runforge-core/src/lib.rs and crates/workbench/src/lib.rs.
+1. **CI.** On a pull request touching 8 paths; on a push to main touching 8 paths; or by hand. Runs crates/runforge-core/src/expr.rs, crates/runforge-core/src/parse.rs, crates/runforge-core/src/report.rs and 21 more; checks crates/runforge-core/src/lib.rs and crates/workbench/src/lib.rs.
 2. **Deploy site to GitHub Pages.** On a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
 3. **OpenSSF Scorecard.** On a `branch_protection_rule` event; on a schedule (`29 17 * * 2`), Tuesday at 17:29 UTC; or by hand. Runs no file this map can see.
 4. **formula_expr** (a command built from fuzz, which nothing ships). Runs fuzz/fuzz_targets/formula_expr.rs.
@@ -35,7 +24,7 @@ A Windows instrument for fine-tuning runs: it draws every stored sample from a f
 
 ## What happens through CI
 
-1. The workflow runs 6 files in runforge, 11 files in runforge-core, and 6 files in workbench; it checks crates/runforge-core/src/lib.rs in runforge-core and crates/workbench/src/lib.rs in workbench.
+1. The workflow runs 6 files in runforge, 12 files in runforge-core, and 6 files in workbench; it checks crates/runforge-core/src/lib.rs in runforge-core and crates/workbench/src/lib.rs in workbench.
 2. It uploads coverage to Codecov.
 
 ## Who reads the results
@@ -107,7 +96,7 @@ Nothing in this repository writes to a tracked place this map can see.
 
 ## Hand-authored
 
-People write .cargo/, .github/, docs/, the repository root and site/. The data in packaging/ and samples/ is written by no code this map names; 3 writes with paths built at run time may land here.
+People write .cargo/, .github/, docs/, the repository root and site/. The data in packaging/ and samples/ is written by no code this map names; 4 writes with paths built at run time may land here.
 
 ## Where to start
 
@@ -117,8 +106,8 @@ Read those in order to follow one run of formula_expr end to end. This path foll
 
 ## What this map cannot see
 
-- 3 writes and 1 read use paths built at run time and are not named here.
-- 5 writes and 6 reads go to a path their caller passes, not to this repository.
+- 4 writes and 1 read use paths built at run time and are not named here.
+- 3 writes and 5 reads go to a path their caller passes, not to this repository.
 - Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window.
 
 Regenerate with `npx --yes @dogfood-lab/atlas map`.

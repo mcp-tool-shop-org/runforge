@@ -29,7 +29,7 @@ pub use bench::{
 };
 pub use board::{Board, Host, Run, split_knobs};
 pub use expr::{BUILTINS, Expr, Measure, canonical, catalogue, eval, parse, parse_open, quantile};
-pub use format::{format_measure, knob_text, read_memory, write_memory};
+pub use format::{format_measure, knob_text, read_memory, update_memory, write_memory};
 pub use ollama::{BenchReply, start_bench, start_bench_on};
 pub use session::{
     BUILD_ROUND, MAX_CALLS, MAX_CALLS_PER_ROUND, MAX_ROUNDS, NOTE_LIMIT, Phase, Step, Workbench,

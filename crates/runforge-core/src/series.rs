@@ -748,43 +748,30 @@ pub fn fingerprint(board: &Board) -> String {
 
 /// Remember a reading for this recipe. The note stays in the preferences directory.
 pub fn remember(directory: &Path, board: &Board, text: &str) -> Result<(), std::io::Error> {
-    let mut notes = read_notes(directory);
-    let key = fingerprint(board);
-    notes.retain(|note| note.fingerprint != key);
-    notes.insert(
-        0,
-        Note {
-            fingerprint: key,
-            text: text.to_string(),
-        },
-    );
-    notes.truncate(20);
-    let mut memory = read_memory(directory);
-    memory.insert("notes".to_string(), notes_value(&notes));
-    write_memory(directory, &memory)
-}
-
-/// The memory file as one object. Each part (notes, weighings) keeps its own key.
-pub(crate) fn read_memory(directory: &Path) -> Map<String, Value> {
-    fs::read(directory.join(MEMORY_FILE))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
-        .and_then(|value| match value {
-            Value::Object(object) => Some(object),
-            _ => None,
-        })
-        .unwrap_or_default()
-}
-
-/// Write the whole memory object back. A part this call did not change is kept.
-pub(crate) fn write_memory(
-    directory: &Path,
-    memory: &Map<String, Value>,
-) -> Result<(), std::io::Error> {
-    fs::create_dir_all(directory)?;
-    let body = serde_json::to_string_pretty(&Value::Object(memory.clone()))
-        .expect("memory should serialize");
-    fs::write(directory.join(MEMORY_FILE), body + "\n")
+    workbench::update_memory(&directory.join(MEMORY_FILE), |memory| {
+        let mut notes = notes_from(memory);
+        if memory
+            .get("notes")
+            .is_some_and(|v| v.as_array().is_none_or(|a| a.len() != notes.len()))
+        {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "invalid notes",
+            ));
+        }
+        let key = fingerprint(board);
+        notes.retain(|note| note.fingerprint != key);
+        notes.insert(
+            0,
+            Note {
+                fingerprint: key,
+                text: text.to_string(),
+            },
+        );
+        notes.truncate(20);
+        memory.insert("notes".to_string(), notes_value(&notes));
+        Ok(true)
+    })
 }
 
 /// The last reading stored for this recipe, when the fingerprint matches.
@@ -858,7 +845,10 @@ fn notes_value(notes: &[Note]) -> Value {
 }
 
 fn read_notes(directory: &Path) -> Vec<Note> {
-    let memory = read_memory(directory);
+    notes_from(&workbench::read_memory(&directory.join(MEMORY_FILE)))
+}
+
+fn notes_from(memory: &Map<String, Value>) -> Vec<Note> {
     let Some(items) = memory.get("notes").and_then(Value::as_array) else {
         return Vec::new();
     };

@@ -9,7 +9,7 @@ use std::path::Path;
 
 use serde_json::{Map, Value};
 
-use crate::series::{Board, fingerprint, read_board, read_memory, write_memory};
+use crate::series::{Board, MEMORY_FILE, fingerprint, read_board};
 use crate::weigh::weigh;
 
 const KEY: &str = "weighings";
@@ -193,27 +193,42 @@ pub fn record_weighing(directory: &Path, weighed: &Weighed) -> Result<(), std::i
     if weighed.runs.is_empty() {
         return Ok(());
     }
-    let mut items = read_ledger(directory);
-    let key = weighed.key();
-    if items
-        .iter()
-        .any(|item| item.key() == key && item.same_numbers(weighed))
-    {
-        return Ok(());
-    }
-    items.retain(|item| item.key() != key);
-    items.insert(0, weighed.clone());
-    items.truncate(KEEP);
-    let mut memory = read_memory(directory);
-    memory.insert(
-        KEY.to_string(),
-        Value::Array(items.iter().map(to_value).collect()),
-    );
-    write_memory(directory, &memory)
+    workbench::update_memory(&directory.join(MEMORY_FILE), |memory| {
+        let mut items = ledger_from(memory);
+        if memory
+            .get(KEY)
+            .is_some_and(|v| v.as_array().is_none_or(|a| a.len() != items.len()))
+        {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "invalid weighings",
+            ));
+        }
+        let key = weighed.key();
+        if items
+            .iter()
+            .any(|item| item.key() == key && item.same_numbers(weighed))
+        {
+            return Ok(false);
+        }
+        items.retain(|item| item.key() != key);
+        items.insert(0, weighed.clone());
+        items.truncate(KEEP);
+
+        memory.insert(
+            KEY.to_string(),
+            Value::Array(items.iter().map(to_value).collect()),
+        );
+        Ok(true)
+    })
 }
 
 fn read_ledger(directory: &Path) -> Vec<Weighed> {
-    read_memory(directory)
+    ledger_from(&workbench::read_memory(&directory.join(MEMORY_FILE)))
+}
+
+fn ledger_from(memory: &Map<String, Value>) -> Vec<Weighed> {
+    memory
         .get(KEY)
         .and_then(Value::as_array)
         .map(|items| items.iter().filter_map(from_value).collect())

@@ -319,7 +319,7 @@
           "path": "README.ja.md"
         },
         {
-          "hash": "dc7fde6f16d599721dab131a75cce221783b4633c7d2e442c5a7256ad395f9bd",
+          "hash": "994c3f0ba7eb4938a3bd4e4293ca15c34f56b6f67d7b405d2719160957a61658",
           "path": "README.md"
         },
         {
@@ -989,10 +989,18 @@
             "record_weighing",
             "weighed_now"
           ],
-          "hash": "907dae1af73c76e58cc99ad8ad57213e53de9d3ad72699d4fa763f8dec214a24",
+          "failurePaths": [
+            {
+              "in": "record_weighing",
+              "kind": "err",
+              "line": 202
+            }
+          ],
+          "hash": "3b1e269114ba23f04e02caad2cda2f5b20ad15edbdc18774091578098b849527",
           "importsFiles": [
             "crates/runforge-core/src/series.rs",
-            "crates/runforge-core/src/weigh.rs"
+            "crates/runforge-core/src/weigh.rs",
+            "crates/workbench/src/lib.rs"
           ],
           "path": "crates/runforge-core/src/ledger.rs"
         },
@@ -1098,7 +1106,6 @@
             "low_band",
             "normalize_recipe",
             "read_board",
-            "read_memory",
             "recall",
             "recipe_keys",
             "recipe_label",
@@ -1106,8 +1113,7 @@
             "recipe_text",
             "remember",
             "sidecar_prompt",
-            "spikes_above",
-            "write_memory"
+            "spikes_above"
           ],
           "failurePaths": [
             {
@@ -1119,13 +1125,19 @@
               "in": "load_series_folder",
               "kind": "err",
               "line": 150
+            },
+            {
+              "in": "remember",
+              "kind": "err",
+              "line": 757
             }
           ],
-          "hash": "7afe5585f86d40e483526761bbd2fd3e3e9a557a44a69e022b595cd85ed98ab0",
+          "hash": "bf7f2919aec54cddc6807bb40def0931419fa532ea915af423ec8940d9ac3348",
           "importsFiles": [
             "crates/runforge-core/src/error.rs",
             "crates/runforge-core/src/export.rs",
-            "crates/runforge-core/src/parse.rs"
+            "crates/runforge-core/src/parse.rs",
+            "crates/workbench/src/lib.rs"
           ],
           "path": "crates/runforge-core/src/series.rs"
         },
@@ -1212,6 +1224,16 @@
           "library": "crates/runforge-core/src/lib.rs",
           "path": "crates/runforge-core/tests/series.rs",
           "testsInside": true
+        },
+        {
+          "hash": "60e1936f19bddb828bdf77a2d664f065b363c38470027c89ba42b2b08e6b230d",
+          "importsFiles": [
+            "crates/runforge-core/src/lib.rs",
+            "crates/workbench/src/lib.rs"
+          ],
+          "library": "crates/runforge-core/src/lib.rs",
+          "path": "crates/runforge-core/tests/sidecar_memory.rs",
+          "testsInside": true
         }
       ],
       "globs": [
@@ -1222,20 +1244,20 @@
       "origin": "authored",
       "outsidePlaces": [
         {
-          "reads": 5,
+          "reads": 4,
           "where": [
             "caller"
           ],
-          "writes": 4
+          "writes": 2
         }
       ],
-      "outsideReads": 5,
-      "outsideWrites": 4,
+      "outsideReads": 4,
+      "outsideWrites": 2,
       "role": "code",
       "testRunners": [
         "cargo test"
       ],
-      "testedBy": 11,
+      "testedBy": 12,
       "unresolvedSites": 0
     },
     {
@@ -1630,7 +1652,7 @@
       "dynamicReads": 0,
       "dynamicSpawns": 0,
       "dynamicSpawnsInTests": 0,
-      "dynamicWrites": 1,
+      "dynamicWrites": 2,
       "entryPoints": [
         "crates/workbench/src/lib.rs"
       ],
@@ -1734,27 +1756,42 @@
               "line": 951
             },
             {
-              "in": "propose",
+              "in": "write_tools",
               "kind": "err",
-              "line": 1074
+              "line": 1016
+            },
+            {
+              "in": "write_hypotheses",
+              "kind": "err",
+              "line": 1043
             },
             {
               "in": "propose",
               "kind": "err",
-              "line": 1080
+              "line": 1094
             },
             {
               "in": "propose",
               "kind": "err",
-              "line": 1084
+              "line": 1100
             },
             {
               "in": "propose",
               "kind": "err",
-              "line": 1091
+              "line": 1104
+            },
+            {
+              "in": "propose",
+              "kind": "err",
+              "line": 1111
+            },
+            {
+              "in": "write_book",
+              "kind": "err",
+              "line": 1601
             }
           ],
-          "hash": "035158aa60143a5a6753285d678602dc8f1b43335fb91b7bb00905f37b520073",
+          "hash": "53fc957b193f50c9b8580038c3ec7a394c9c9c7a9196c9b875a4ef88b842e700",
           "importsFiles": [
             "crates/workbench/src/board.rs",
             "crates/workbench/src/expr.rs",
@@ -1911,14 +1948,47 @@
             "format_measure",
             "knob_text",
             "read_memory",
+            "update_memory",
             "write_memory"
           ],
-          "hash": "262644a007e2d422398df86d83a529f7c86b5f3de0ffb09ccdad4b7506848885",
+          "failurePaths": [
+            {
+              "in": "try_read_memory",
+              "kind": "match-err",
+              "line": 69
+            },
+            {
+              "in": "try_read_memory",
+              "kind": "match-err",
+              "line": 70
+            },
+            {
+              "in": "try_read_memory",
+              "kind": "err",
+              "line": 70
+            },
+            {
+              "in": "replace_memory",
+              "kind": "match-err",
+              "line": 119
+            },
+            {
+              "in": "replace_memory",
+              "kind": "match-err",
+              "line": 120
+            },
+            {
+              "in": "replace_memory",
+              "kind": "err",
+              "line": 120
+            }
+          ],
+          "hash": "30df192e28424ebbc24c167c96cb1ab6f534b44746c4d67f0509d60983007437",
           "path": "crates/workbench/src/format.rs",
           "testsInside": true
         },
         {
-          "hash": "87e2d383d346e9c0481e851c88c8fcfbc8a740f5b33b39ed6a22f3c338ab8128",
+          "hash": "4e69af8578150a000718306d97f0b6e5fc6ff390bf3287f8b1c667c7e76caddd",
           "importsFiles": [
             "crates/workbench/src/bench.rs",
             "crates/workbench/src/board.rs",
@@ -2107,7 +2177,7 @@
       "testRunners": [
         "cargo test"
       ],
-      "testedBy": 11,
+      "testedBy": 12,
       "unresolvedSites": 0
     }
   ],
@@ -2237,7 +2307,7 @@
         {
           "boundary": "runforge-core",
           "depth": 0,
-          "files": 19
+          "files": 20
         },
         {
           "boundary": "workbench",
@@ -2406,7 +2476,7 @@
       "tests": [
         {
           "coverage": true,
-          "files": 23,
+          "files": 24,
           "job": "test",
           "runner": "cargo test",
           "step": "Test"
@@ -2938,8 +3008,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "140f587989ac5e8ed7193e420de860bf7026331a",
-    "tracked": 127
+    "commit": "0e295813257207cc0d393b88682df8749bdcbd8e",
+    "tracked": 128
   },
   "landings": [
     {
@@ -3156,6 +3226,6 @@
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 23,
+  "testFiles": 24,
   "unassigned": []
 }

@@ -50,104 +50,26 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 11,
+      "added": 1,
       "assigned": 0,
-      "changed": 10,
+      "changed": 6,
       "moved": 0,
-      "parts": 7,
+      "parts": 3,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
-        "kind": "import-added",
-        "sentence": "fuzz now imports runforge-core.",
-        "subjects": [
-          "fuzz",
-          "runforge-core"
-        ]
-      },
-      {
-        "kind": "import-added",
-        "sentence": "fuzz now imports workbench.",
-        "subjects": [
-          "fuzz",
-          "workbench"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "CI's pull request trigger now also names `.cargo/**` and `osv-scanner.toml`.",
-        "subjects": [
-          ".github/workflows/ci.yml"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "CI's push trigger now also names `.cargo/**` and `osv-scanner.toml`.",
-        "subjects": [
-          ".github/workflows/ci.yml"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "OpenSSF Scorecard (.github/workflows/scorecard.yml) is a new door. It starts on a `branch_protection_rule` event; on a schedule (`29 17 * * 2`), Tuesday at 17:29 UTC; or by hand. It runs no file this map can see.",
-        "subjects": [
-          ".github/workflows/scorecard.yml"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "And 3 more changes to doors.",
-        "subjects": []
-      },
-      {
-        "kind": "landing",
-        "sentence": "crates/runforge-core/ is now also read by fuzz/Cargo.toml.",
-        "subjects": [
-          "crates/runforge-core/",
-          "fuzz/Cargo.toml"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "crates/workbench/ is now also read by fuzz/Cargo.toml.",
-        "subjects": [
-          "crates/workbench/",
-          "fuzz/Cargo.toml"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "fuzz/fuzz_targets/formula_expr.rs is now read by fuzz/Cargo.toml.",
-        "subjects": [
-          "fuzz/fuzz_targets/formula_expr.rs",
-          "fuzz/Cargo.toml"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "And 2 more new writers and readers of places.",
-        "subjects": []
-      },
-      {
-        "kind": "part",
-        "sentence": "fuzz is a new part, drawn from `fuzz/**`.",
-        "subjects": [
-          "fuzz"
-        ]
-      },
-      {
         "kind": "counts",
-        "sentence": "11 files added and 10 changed content, across 7 parts.",
+        "sentence": "Nothing structural changed since 2026-12-07; 1 file added and 6 changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "8b6dfb728b970160822e4db49c7e7e393974060a",
-      "generatedAt": "2026-12-05T20:03:40.190Z"
+      "commit": "140f587989ac5e8ed7193e420de860bf7026331a",
+      "generatedAt": "2026-12-07T20:55:33.325Z"
     },
-    "unchanged": false
+    "unchanged": true
   },
   "changesTogether": [
     {
@@ -231,9 +153,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 2 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "140f587989ac5e8ed7193e420de860bf7026331a",
+  "commit": "0e295813257207cc0d393b88682df8749bdcbd8e",
   "defaultBranch": "main",
-  "derived": "12 parts, mostly Rust (40 files), CSS (2), PowerShell (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 7 doors; CI, formula_expr, history_json, runforge and wording_fence each reach 3 parts, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages. formula_expr, history_json, runforge and wording_fence are commands built from crates/runforge and fuzz (nothing ships them).",
+  "derived": "12 parts, mostly Rust (41 files), CSS (2), PowerShell (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 7 doors; CI, formula_expr, history_json, runforge and wording_fence each reach 3 parts, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages. formula_expr, history_json, runforge and wording_fence are commands built from crates/runforge and fuzz (nothing ships them).",
   "doors": [
     {
       "checks": [
@@ -256,7 +178,7 @@
         {
           "boundary": "runforge-core",
           "depth": 0,
-          "files": 19
+          "files": 20
         },
         {
           "boundary": "workbench",
@@ -284,7 +206,7 @@
         "crates/workbench/tests/"
       ],
       "runsCount": 17,
-      "runsMore": 20,
+      "runsMore": 21,
       "sends": [
         "uploads coverage to Codecov"
       ],
@@ -607,10 +529,10 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-07T20:55:33.325Z",
+  "generatedAt": "2027-01-01T08:44:45.681Z",
   "limits": [
-    "3 writes and 1 read use paths built at run time and are not named here.",
-    "5 writes and 6 reads go to a path their caller passes, not to this repository.",
+    "4 writes and 1 read use paths built at run time and are not named here.",
+    "3 writes and 5 reads go to a path their caller passes, not to this repository.",
     "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
   ],
   "mainDoor": ".github/workflows/ci.yml",
@@ -645,18 +567,18 @@
   "startReason": "This path follows formula_expr (a command built from fuzz, which nothing ships) from its entry, since CI runs only tests, scripts that import no code here and checks.",
   "summary": "A Windows instrument for fine-tuning runs: it draws every stored sample from a folder of run records, writes a report, and gives a local model a workbench. A Rust core library and a workbench crate shared with ScalarScope, with an egui desktop app on top.",
   "summaryFrom": "person",
-  "testFiles": 23,
+  "testFiles": 24,
   "testedBy": {
     "fuzz": 0,
     "runforge": 5,
-    "runforge-core": 11,
-    "workbench": 11
+    "runforge-core": 12,
+    "workbench": 12
   },
   "testedCodeParts": 4,
   "testedInside": [
     "runforge"
   ],
-  "unnamedWrites": 3,
+  "unnamedWrites": 4,
   "unread": [],
   "unreadCode": [
     "scripts"
