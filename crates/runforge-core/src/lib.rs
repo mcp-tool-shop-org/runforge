@@ -43,7 +43,8 @@ pub use history::{
     load_folder, load_text, pick_best_loss,
 };
 pub use ledger::{
-    Ledger, RunMark, Weighed, board_key, known_runs, ledger_for, record_weighing, weighed_now,
+    BoardVisit, Ledger, RunMark, Weighed, board_key, known_runs, ledger_for, record_weighing,
+    save_session, visit_board, weighed_now,
 };
 pub use prefs::{PREFS_FILE, Prefs, Theme, choose_prefs_dir, read_prefs, write_prefs};
 pub use report::{

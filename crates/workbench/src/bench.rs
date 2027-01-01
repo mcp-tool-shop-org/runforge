@@ -20,7 +20,6 @@ const TOOLS_KEY: &str = "tools";
 const HYPOTHESES_KEY: &str = "hypotheses";
 const MAX_TOOLS: usize = 50;
 const MAX_HYPOTHESES: usize = 60;
-const MAX_EVALUATIONS: usize = 40;
 /// The tilt of the permutation e-value for a folder with these group sizes.
 ///
 /// Fixed at design time from group sizes alone, so it is known before any folder
@@ -998,6 +997,13 @@ pub fn read_tools(file: &Path) -> Vec<LearnedTool> {
 
 /// Keep the library. Past the cap, the provisional tool used least goes first (TroVE-style trimming).
 pub fn write_tools(file: &Path, tools: &[LearnedTool]) -> Result<(), std::io::Error> {
+    update_memory(file, |memory| {
+        stage_tools(memory, tools)?;
+        Ok(true)
+    })
+}
+
+fn stage_tools(memory: &mut Map<String, Value>, tools: &[LearnedTool]) -> std::io::Result<()> {
     let mut tools = tools.to_vec();
     while tools.len() > MAX_TOOLS {
         let drop = tools
@@ -1008,22 +1014,20 @@ pub fn write_tools(file: &Path, tools: &[LearnedTool]) -> Result<(), std::io::Er
             .expect("a tool");
         tools.remove(drop);
     }
-    update_memory(file, |memory| {
-        if memory.get(TOOLS_KEY).is_some_and(|v| {
-            v.as_array()
-                .is_none_or(|items| items.iter().any(|item| tool_from(item).is_none()))
-        }) {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
-                TOOLS_KEY,
-            ));
-        }
-        memory.insert(
-            TOOLS_KEY.to_string(),
-            Value::Array(tools.iter().map(tool_to).collect()),
-        );
-        Ok(true)
-    })
+    if memory.get(TOOLS_KEY).is_some_and(|v| {
+        v.as_array()
+            .is_none_or(|items| items.iter().any(|item| tool_from(item).is_none()))
+    }) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            TOOLS_KEY,
+        ));
+    }
+    memory.insert(
+        TOOLS_KEY.to_string(),
+        Value::Array(tools.iter().map(tool_to).collect()),
+    );
+    Ok(())
 }
 
 pub fn read_hypotheses(file: &Path) -> Vec<Hypothesis> {
@@ -1036,23 +1040,31 @@ pub fn read_hypotheses(file: &Path) -> Vec<Hypothesis> {
 
 pub fn write_hypotheses(file: &Path, hypotheses: &[Hypothesis]) -> Result<(), std::io::Error> {
     update_memory(file, |memory| {
-        if memory.get(HYPOTHESES_KEY).is_some_and(|v| {
-            v.as_array()
-                .is_none_or(|items| items.iter().any(|item| hypothesis_from(item).is_none()))
-        }) {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
-                HYPOTHESES_KEY,
-            ));
-        }
-        let kept: Vec<Value> = hypotheses
-            .iter()
-            .take(MAX_HYPOTHESES)
-            .map(hypothesis_to)
-            .collect();
-        memory.insert(HYPOTHESES_KEY.to_string(), Value::Array(kept));
+        stage_hypotheses(memory, hypotheses)?;
         Ok(true)
     })
+}
+
+fn stage_hypotheses(
+    memory: &mut Map<String, Value>,
+    hypotheses: &[Hypothesis],
+) -> std::io::Result<()> {
+    if memory.get(HYPOTHESES_KEY).is_some_and(|v| {
+        v.as_array()
+            .is_none_or(|items| items.iter().any(|item| hypothesis_from(item).is_none()))
+    }) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            HYPOTHESES_KEY,
+        ));
+    }
+    let kept: Vec<Value> = hypotheses
+        .iter()
+        .take(MAX_HYPOTHESES)
+        .map(hypothesis_to)
+        .collect();
+    memory.insert(HYPOTHESES_KEY.to_string(), Value::Array(kept));
+    Ok(())
 }
 
 /// What a proposer supplies. The program states the claim and fixes its test.
@@ -1136,6 +1148,7 @@ pub fn propose(
 ///
 /// A folder tested again keeps its place, so the order folders are counted in
 /// depends only on when each was first opened, never on its result.
+/// Keep every evaluation. Evicting a test can admit a later overlapping run.
 pub fn record(hypothesis: &mut Hypothesis, evaluation: Evaluation) {
     match hypothesis
         .evaluations
@@ -1145,7 +1158,6 @@ pub fn record(hypothesis: &mut Hypothesis, evaluation: Evaluation) {
         Some(old) => *old = evaluation,
         None => hypothesis.evaluations.insert(0, evaluation),
     }
-    hypothesis.evaluations.truncate(MAX_EVALUATIONS);
 }
 
 fn text(object: &Map<String, Value>, key: &str) -> Option<String> {
@@ -1562,24 +1574,22 @@ fn book_from(memory: &Map<String, Value>) -> Book {
     }
 }
 
+fn checkpoint_to(checkpoint: &Checkpoint) -> Value {
+    serde_json::json!({
+        "number": checkpoint.number,
+        "date": checkpoint.date,
+        "family": checkpoint.family,
+        "results": checkpoint.results.iter().map(|(id, verdict, e_for, e_against)| serde_json::json!({
+            "id": id,
+            "verdict": verdict.word(),
+            "e_for": e_for,
+            "e_against": e_against,
+        })).collect::<Vec<_>>(),
+    })
+}
+
 pub fn write_book(file: &Path, book: &Book) -> Result<(), std::io::Error> {
-    let list: Vec<Value> = book
-        .checkpoints
-        .iter()
-        .map(|checkpoint| {
-            serde_json::json!({
-                "number": checkpoint.number,
-                "date": checkpoint.date,
-                "family": checkpoint.family,
-                "results": checkpoint.results.iter().map(|(id, verdict, e_for, e_against)| serde_json::json!({
-                    "id": id,
-                    "verdict": verdict.word(),
-                    "e_for": e_for,
-                    "e_against": e_against,
-                })).collect::<Vec<_>>(),
-            })
-        })
-        .collect();
+    let list: Vec<_> = book.checkpoints.iter().map(checkpoint_to).collect();
     update_memory(file, |memory| {
         if let Some(saved) = memory.get(BOOK_KEY) {
             let parsed = book_from(memory);
@@ -1610,4 +1620,142 @@ pub fn write_book(file: &Path, book: &Book) -> Result<(), std::io::Error> {
         );
         Ok(true)
     })
+}
+
+/// A checked view of the three bench sections inside one update_memory transaction.
+pub struct BenchState {
+    pub tools: Vec<LearnedTool>,
+    pub hypotheses: Vec<Hypothesis>,
+    pub book: Book,
+}
+
+// The display readers accept legacy omissions and skip malformed rows. Before
+// writing, require every supplied field to survive decoding, including nested
+// arrays. Missing optional fields in older files may still acquire defaults.
+fn fields_survive(saved: &Value, encoded: &Value) -> bool {
+    match (saved, encoded) {
+        (Value::Object(a), Value::Object(b)) => a
+            .iter()
+            .all(|(key, v)| b.get(key).is_some_and(|other| fields_survive(v, other))),
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(v, other)| fields_survive(v, other))
+        }
+        _ => saved == encoded,
+    }
+}
+
+fn checked_rows<T>(
+    memory: &Map<String, Value>,
+    key: &str,
+    decode: fn(&Value) -> Option<T>,
+    encode: fn(&T) -> Value,
+) -> std::io::Result<Vec<T>> {
+    let Some(raw) = memory.get(key) else {
+        return Ok(Vec::new());
+    };
+    let invalid = || std::io::Error::new(std::io::ErrorKind::InvalidData, key.to_owned());
+    raw.as_array()
+        .ok_or_else(invalid)?
+        .iter()
+        .map(|row| {
+            decode(row)
+                .filter(|parsed| fields_survive(row, &encode(parsed)))
+                .ok_or_else(invalid)
+        })
+        .collect()
+}
+
+impl BenchState {
+    pub fn from_memory(memory: &Map<String, Value>) -> std::io::Result<Self> {
+        let tools = checked_rows(memory, TOOLS_KEY, tool_from, tool_to)?;
+        let hypotheses = checked_rows(memory, HYPOTHESES_KEY, hypothesis_from, hypothesis_to)?;
+        if hypotheses.len() > MAX_HYPOTHESES || tools.len() > MAX_TOOLS {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "oversized bench library",
+            ));
+        }
+        let mut ids = std::collections::HashSet::new();
+        for h in &hypotheses {
+            let mut boards = std::collections::HashSet::new();
+            if !ids.insert(&h.id)
+                || h.evaluations
+                    .iter()
+                    .any(|e| !boards.insert(&e.board) || e.e_for.is_some() != e.e_against.is_some())
+            {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    HYPOTHESES_KEY,
+                ));
+            }
+        }
+        let book = book_from(memory);
+        if let Some(raw) = memory.get(BOOK_KEY) {
+            let valid = raw["since"].as_u64() == Some(u64::from(book.since))
+                && book.since < CHECKPOINT_EVERY
+                && raw["list"].as_array().is_some_and(|rows| {
+                    rows.len() == book.checkpoints.len()
+                        && rows.iter().zip(&book.checkpoints).enumerate().all(
+                            |(index, (row, c))| {
+                                c.number as usize == index + 1
+                                    && c.family == c.results.len()
+                                    && fields_survive(row, &checkpoint_to(c))
+                            },
+                        )
+                });
+            if !valid {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    BOOK_KEY,
+                ));
+            }
+        }
+        Ok(Self {
+            tools,
+            hypotheses,
+            book,
+        })
+    }
+
+    /// Only append to the stored list. A retest cannot rewrite a frozen verdict.
+    pub fn stage_open(
+        &mut self,
+        memory: &mut Map<String, Value>,
+        new_board: bool,
+        date: &str,
+    ) -> std::io::Result<Option<u32>> {
+        if !self.hypotheses.is_empty() {
+            stage_hypotheses(memory, &self.hypotheses)?;
+        }
+        if !new_board {
+            return Ok(None);
+        }
+        let checkpoint = note_new_folder(&mut self.book, &self.hypotheses, date);
+        let saved = memory
+            .entry(BOOK_KEY)
+            .or_insert_with(|| serde_json::json!({"list":[]}));
+        saved["since"] = Value::from(self.book.since);
+        if let Some(c) = checkpoint {
+            if c.results
+                .iter()
+                .any(|(_, _, a, b)| !a.is_finite() || !b.is_finite())
+            {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    "non-finite checkpoint",
+                ));
+            }
+            saved["list"]
+                .as_array_mut()
+                .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidData, BOOK_KEY))?
+                .push(checkpoint_to(&c));
+            return Ok(Some(c.number));
+        }
+        Ok(None)
+    }
+
+    pub fn stage_session(&self, memory: &mut Map<String, Value>) -> std::io::Result<()> {
+        stage_tools(memory, &self.tools)?;
+        stage_hypotheses(memory, &self.hypotheses)
+    }
 }

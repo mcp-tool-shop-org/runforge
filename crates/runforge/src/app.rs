@@ -12,12 +12,10 @@ use egui_plot::{Line, Plot, PlotPoints, Points};
 use runforge_core::{
     Board, Book, EvalSummary, History, HistoryError, HyperDiff, Hypothesis, LearnedTool, Ledger,
     LossSample, Prefs, Reading, RunEntry, Step, Theme, VERSION, Workbench, bench_board,
-    board_method, comparison_report_full, curve_csv, curve_segments, earlier_readings, entry_json,
-    evaluate, finite_points, format_f64, hyperparameter_diffs, known_runs, ledger_for, list_csv,
-    load_folder, load_series_folder, note_new_folder, note_use, read_board, read_book,
-    read_hypotheses, read_prefs, read_tools, recall, record, record_weighing, remember,
-    report_file_name, test_all, weighed_now, write_book, write_hypotheses, write_prefs,
-    write_tools,
+    comparison_report_full, curve_csv, curve_segments, earlier_readings, entry_json, evaluate,
+    finite_points, format_f64, hyperparameter_diffs, known_runs, ledger_for, list_csv, load_folder,
+    load_series_folder, read_board, read_book, read_hypotheses, read_prefs, read_tools, recall,
+    remember, report_file_name, save_session, visit_board, write_prefs,
 };
 
 use crate::instrument::{InstrumentAction, SidecarView, draw_instrument, report_date};
@@ -217,35 +215,37 @@ impl RunForgeApp {
                 self.note.clear();
                 let reading = read_board(&board);
                 self.memory_line = recall(&self.prefs_dir, &board).unwrap_or_default();
-                if self.memory_line.is_empty() {
-                    let bare = reading.lines().join("\n");
-                    if let Err(error) = remember(&self.prefs_dir, &board, &bare) {
-                        self.note = format!("could not remember the reading: {error}");
-                    } else {
-                        self.memory_line = bare;
+                let today = report_date().unwrap_or_default();
+                match visit_board(&self.prefs_dir, &board, &today) {
+                    Ok(visit) => {
+                        self.ledger = visit.ledger;
+                        self.book = visit.state.book;
+                        self.hypotheses = visit.state.hypotheses;
+                        self.tools = visit.state.tools;
+                        if let Some(number) = visit.checkpoint {
+                            self.note = format!("Checkpoint {number} judged the bench.");
+                        }
+                        if self.memory_line.is_empty() {
+                            let bare = reading.lines().join("\n");
+                            if let Err(error) = remember(&self.prefs_dir, &board, &bare) {
+                                self.note = format!("could not remember the reading: {error}");
+                            } else {
+                                self.memory_line = bare;
+                            }
+                        }
+                    }
+                    Err(error) => {
+                        // Keep the folder readable without presenting an uncommitted verdict.
+                        self.ledger = ledger_for(&self.prefs_dir, &board);
+                        self.book = read_book(&self.prefs_dir);
+                        self.hypotheses = read_hypotheses(&self.prefs_dir);
+                        self.tools = read_tools(&self.prefs_dir);
+                        self.note = format!("could not keep this weighing: {error}");
                     }
                 }
                 self.earlier = earlier_readings(&self.prefs_dir, &board);
-                self.ledger = ledger_for(&self.prefs_dir, &board);
-                let today = report_date().unwrap_or_default();
-                self.retest_hypotheses(&board, &today);
-                self.book = read_book(&self.prefs_dir);
-                if self.ledger.same_runs.is_none() {
-                    // A new folder counts toward the next checkpoint, whatever it shows.
-                    if let Some(checkpoint) =
-                        note_new_folder(&mut self.book, &self.hypotheses, &today)
-                    {
-                        self.note = format!("Checkpoint {} judged the bench.", checkpoint.number);
-                    }
-                    if let Err(error) = write_book(&self.prefs_dir, &self.book) {
-                        self.note = format!("could not keep the checkpoints: {error}");
-                    }
-                }
                 self.trace.clear();
                 self.formula_lines.clear();
-                if let Err(error) = record_weighing(&self.prefs_dir, &weighed_now(&board, &today)) {
-                    self.note = format!("could not keep the weighing: {error}");
-                }
                 self.tool_pending = false;
                 self.history = None;
                 self.selected = None;
@@ -384,25 +384,19 @@ impl RunForgeApp {
         let Some(board) = self.series.clone() else {
             return;
         };
-        let mut tools = bench.learned.clone();
-        tools.extend(self.tools.iter().cloned());
-        for name in &bench.used {
-            note_use(&mut tools, name, &board);
-        }
-        let mut hypotheses = bench.proposed.clone();
-        hypotheses.extend(self.hypotheses.iter().cloned());
-        let saved = write_tools(&self.prefs_dir, &tools)
-            .and_then(|()| write_hypotheses(&self.prefs_dir, &hypotheses));
-        if let Err(error) = saved {
-            self.note = format!("could not keep the workbench: {error}");
-        }
+        let saved = save_session(
+            &self.prefs_dir,
+            &board,
+            bench,
+            &self.tools,
+            &self.hypotheses,
+        );
         self.tools = read_tools(&self.prefs_dir);
         self.hypotheses = read_hypotheses(&self.prefs_dir);
-        if self.tools.is_empty() && !tools.is_empty() {
-            self.tools = tools;
-        }
-        if self.hypotheses.is_empty() && !hypotheses.is_empty() {
-            self.hypotheses = hypotheses;
+        self.book = read_book(&self.prefs_dir);
+        if let Err(error) = saved {
+            self.note = format!("could not keep the workbench: {error}");
+            return;
         }
         if let (Some(note), Some(reading)) = (&bench.note, &self.reading) {
             let kept = format!("{}\n\n{model}: {note}", reading.lines().join("\n"));
@@ -410,30 +404,6 @@ impl RunForgeApp {
                 self.memory_line = kept;
                 self.earlier = earlier_readings(&self.prefs_dir, &board);
             }
-        }
-    }
-
-    /// Test every stored hypothesis for this method against the runs just opened.
-    fn retest_hypotheses(&mut self, board: &Board, today: &str) {
-        self.tools = read_tools(&self.prefs_dir);
-        self.hypotheses = read_hypotheses(&self.prefs_dir);
-        let method = board_method(board);
-        let indexes: Vec<usize> = (0..self.hypotheses.len())
-            .filter(|index| self.hypotheses[*index].method == method)
-            .collect();
-        if indexes.is_empty() {
-            return;
-        }
-        let batch: Vec<Hypothesis> = indexes
-            .iter()
-            .map(|index| self.hypotheses[*index].clone())
-            .collect();
-        let results = test_all(board, &batch, &self.tools, today);
-        for (index, evaluation) in indexes.into_iter().zip(results) {
-            record(&mut self.hypotheses[index], evaluation);
-        }
-        if let Err(error) = write_hypotheses(&self.prefs_dir, &self.hypotheses) {
-            self.note = format!("could not keep the hypotheses: {error}");
         }
     }
 
