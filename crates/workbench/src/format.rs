@@ -59,24 +59,79 @@ pub fn knob_text(value: &Value) -> String {
 
 /// The memory file as an object. A missing or unreadable file is empty.
 pub fn read_memory(file: &Path) -> Map<String, Value> {
-    fs::read(file)
-        .ok()
-        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
-        .and_then(|value| match value {
-            Value::Object(object) => Some(object),
-            _ => None,
-        })
-        .unwrap_or_default()
+    try_read_memory(file).unwrap_or_default()
 }
 
-/// Write the whole memory object back. A part this call did not change is kept.
-pub fn write_memory(file: &Path, memory: &Map<String, Value>) -> Result<(), std::io::Error> {
+fn try_read_memory(file: &Path) -> std::io::Result<Map<String, Value>> {
+    match fs::read(file) {
+        Ok(bytes) => serde_json::from_slice(&bytes)
+            .map_err(|err| std::io::Error::new(std::io::ErrorKind::InvalidData, err)),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(Map::new()),
+        Err(err) => Err(err),
+    }
+}
+
+/// Merge the supplied sections into the latest on-disk object.
+pub fn write_memory(file: &Path, memory: &Map<String, Value>) -> std::io::Result<()> {
+    update_memory(file, |current| {
+        current.extend(memory.clone());
+        Ok(true)
+    })
+}
+
+/// Hold a stable sibling lock across the read, mutation and replacement.
+/// Return false from the callback to leave the original bytes untouched.
+pub fn update_memory(
+    file: &Path,
+    change: impl FnOnce(&mut Map<String, Value>) -> std::io::Result<bool>,
+) -> std::io::Result<()> {
     if let Some(directory) = file.parent() {
         fs::create_dir_all(directory)?;
     }
-    let body = serde_json::to_string_pretty(&Value::Object(memory.clone()))
-        .expect("memory should serialize");
-    fs::write(file, body + "\n")
+    // Locking the data file would leave waiters holding the old inode after rename.
+    let lock = fs::File::options()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(file.with_added_extension("lock"))?;
+    lock.lock()?;
+    let mut current = try_read_memory(file)?;
+    if !change(&mut current)? {
+        return Ok(());
+    }
+    replace_memory(file, &current, |src, dst| fs::rename(src, dst))
+}
+
+fn replace_memory(
+    file: &Path,
+    memory: &Map<String, Value>,
+    replace: impl FnOnce(&Path, &Path) -> std::io::Result<()>,
+) -> std::io::Result<()> {
+    use std::io::Write;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let (temp, mut output) = loop {
+        let id = NEXT.fetch_add(1, Ordering::Relaxed);
+        let temp = file.with_added_extension(format!("{}.{id}.tmp", std::process::id()));
+        match fs::File::create_new(&temp) {
+            Ok(output) => break (temp, output),
+            Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(err) => return Err(err),
+        }
+    };
+    let result = (|| {
+        let mut body = serde_json::to_vec_pretty(memory)?;
+        body.push(b'\n');
+        output.write_all(&body)?;
+        output.sync_all()?;
+        drop(output);
+        replace(&temp, file)
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(temp);
+    }
+    result
 }
 
 #[cfg(test)]
@@ -96,6 +151,25 @@ mod tests {
         assert_eq!(knob_text(&Value::Null), "—");
         assert_eq!(knob_text(&serde_json::json!([1, "a"])), "1  a");
         assert_eq!(knob_text(&serde_json::json!({"k": 1})), r#"{"k":1}"#);
+    }
+
+    #[test]
+    fn failed_replace_keeps_prior_bytes_and_removes_only_our_temp() {
+        let dir = std::env::temp_dir().join(format!("workbench-replace-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("memory.json");
+        let prior = br#"{"kept":1}"#;
+        fs::write(&file, prior).unwrap();
+        let err = replace_memory(&file, &Map::new(), |temp, dst| {
+            assert_eq!(fs::read(temp).unwrap(), b"{}\n");
+            assert_eq!(fs::read(dst).unwrap(), prior);
+            Err(std::io::Error::other("injected failure"))
+        })
+        .unwrap_err();
+        assert_eq!(err.to_string(), "injected failure");
+        assert_eq!(fs::read(&file).unwrap(), prior);
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1);
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

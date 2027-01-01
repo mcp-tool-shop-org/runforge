@@ -14,7 +14,7 @@ use serde_json::{Map, Value};
 
 use crate::board::Board;
 use crate::expr::{self, Expr};
-use crate::format::{format_measure, knob_text as recipe_text, read_memory, write_memory};
+use crate::format::{format_measure, knob_text as recipe_text, read_memory, update_memory};
 
 const TOOLS_KEY: &str = "tools";
 const HYPOTHESES_KEY: &str = "hypotheses";
@@ -1008,12 +1008,22 @@ pub fn write_tools(file: &Path, tools: &[LearnedTool]) -> Result<(), std::io::Er
             .expect("a tool");
         tools.remove(drop);
     }
-    let mut memory = read_memory(file);
-    memory.insert(
-        TOOLS_KEY.to_string(),
-        Value::Array(tools.iter().map(tool_to).collect()),
-    );
-    write_memory(file, &memory)
+    update_memory(file, |memory| {
+        if memory.get(TOOLS_KEY).is_some_and(|v| {
+            v.as_array()
+                .is_none_or(|items| items.iter().any(|item| tool_from(item).is_none()))
+        }) {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                TOOLS_KEY,
+            ));
+        }
+        memory.insert(
+            TOOLS_KEY.to_string(),
+            Value::Array(tools.iter().map(tool_to).collect()),
+        );
+        Ok(true)
+    })
 }
 
 pub fn read_hypotheses(file: &Path) -> Vec<Hypothesis> {
@@ -1025,14 +1035,24 @@ pub fn read_hypotheses(file: &Path) -> Vec<Hypothesis> {
 }
 
 pub fn write_hypotheses(file: &Path, hypotheses: &[Hypothesis]) -> Result<(), std::io::Error> {
-    let mut memory = read_memory(file);
-    let kept: Vec<Value> = hypotheses
-        .iter()
-        .take(MAX_HYPOTHESES)
-        .map(hypothesis_to)
-        .collect();
-    memory.insert(HYPOTHESES_KEY.to_string(), Value::Array(kept));
-    write_memory(file, &memory)
+    update_memory(file, |memory| {
+        if memory.get(HYPOTHESES_KEY).is_some_and(|v| {
+            v.as_array()
+                .is_none_or(|items| items.iter().any(|item| hypothesis_from(item).is_none()))
+        }) {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                HYPOTHESES_KEY,
+            ));
+        }
+        let kept: Vec<Value> = hypotheses
+            .iter()
+            .take(MAX_HYPOTHESES)
+            .map(hypothesis_to)
+            .collect();
+        memory.insert(HYPOTHESES_KEY.to_string(), Value::Array(kept));
+        Ok(true)
+    })
 }
 
 /// What a proposer supplies. The program states the claim and fixes its test.
@@ -1493,7 +1513,10 @@ pub fn note_new_folder(
 const BOOK_KEY: &str = "checkpoints";
 
 pub fn read_book(file: &Path) -> Book {
-    let memory = read_memory(file);
+    book_from(&read_memory(file))
+}
+
+fn book_from(memory: &Map<String, Value>) -> Book {
     let Some(object) = memory.get(BOOK_KEY).and_then(Value::as_object) else {
         return Book::default();
     };
@@ -1557,10 +1580,34 @@ pub fn write_book(file: &Path, book: &Book) -> Result<(), std::io::Error> {
             })
         })
         .collect();
-    let mut memory = read_memory(file);
-    memory.insert(
-        BOOK_KEY.to_string(),
-        serde_json::json!({"since": book.since, "list": list}),
-    );
-    write_memory(file, &memory)
+    update_memory(file, |memory| {
+        if let Some(saved) = memory.get(BOOK_KEY) {
+            let parsed = book_from(memory);
+            let valid = saved
+                .get("list")
+                .and_then(Value::as_array)
+                .is_some_and(|items| {
+                    items.len() == parsed.checkpoints.len()
+                        && items
+                            .iter()
+                            .zip(&parsed.checkpoints)
+                            .all(|(item, checkpoint)| {
+                                item["results"]
+                                    .as_array()
+                                    .is_some_and(|rows| rows.len() == checkpoint.results.len())
+                            })
+                });
+            if !valid {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    BOOK_KEY,
+                ));
+            }
+        }
+        memory.insert(
+            BOOK_KEY.to_string(),
+            serde_json::json!({"since": book.since, "list": list}),
+        );
+        Ok(true)
+    })
 }
