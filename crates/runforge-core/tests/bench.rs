@@ -554,3 +554,297 @@ fn a_column_names_the_run_it_could_not_measure_and_known_runs_lists_the_ledger()
     assert_eq!(runforge_core::known_runs(&dir).len(), 4);
     fs::remove_dir_all(dir).unwrap();
 }
+
+fn numbered(i: i64) -> Board {
+    board(vec![run(i * 2, 16, 0.30), run(i * 2 + 1, 32, 0.10)])
+}
+
+fn claim() -> runforge_core::Hypothesis {
+    propose(
+        &numbered(0),
+        &[],
+        &[],
+        &Proposal {
+            knob: "lora_r",
+            formula: "low",
+            direction: "lower",
+            why: "More capacity can lower loss.",
+        },
+        "before",
+    )
+    .unwrap()
+}
+
+#[test]
+fn ledger_eviction_keeps_run_identities() {
+    let dir = scratch("identity");
+    for i in 1..=41 {
+        record_weighing(&dir, &weighed_now(&numbered(i), "today")).unwrap();
+    }
+    assert_eq!(runforge_core::known_runs(&dir).len(), 82);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn ledger_retest_preserves_first_eligible_overlap_and_position() {
+    use runforge_core::{Evaluation, evidence};
+    let mut h = claim();
+    for i in 1..=41 {
+        record(
+            &mut h,
+            Evaluation {
+                date: i.to_string(),
+                board: format!("board{i}"),
+                state: State::Inconclusive,
+                detail: String::new(),
+                e_for: Some(if i == 2 { 10.0 } else { 1.0 }),
+                e_against: Some(1.0),
+                runs: vec![format!("r{}", i.max(2))],
+            },
+        );
+    }
+    assert_eq!(evidence(&h).e_for, 1.0);
+    let mut first = h.evaluations.last().unwrap().clone();
+    first.e_for = Some(3.0);
+    record(&mut h, first);
+    assert_eq!(h.evaluations.len(), 41);
+    assert_eq!(evidence(&h).e_for, 3.0);
+    assert_eq!(evidence(&h).counted[0], "1");
+}
+
+#[test]
+fn ledger_restart_retest_and_ninth_checkpoint() {
+    use runforge_core::{board_key, known_runs, read_book, visit_board};
+    let dir = scratch("restart");
+    let file = dir.join("sidecar-memory.json");
+    fs::write(&file, br#"{"other":{"keep":true}}"#).unwrap();
+    write_hypotheses(&dir, &[claim()]).unwrap();
+    for i in 1..=41 {
+        let visit = visit_board(&dir, &numbered(i), "first").unwrap();
+        assert_eq!(visit.checkpoint, (i % 5 == 0).then_some((i / 5) as u32));
+    }
+    let frozen = read_book(&dir);
+    assert_eq!(frozen.checkpoints.len(), 8);
+    assert_eq!(frozen.since, 1);
+    let old = numbered(1);
+    let first = board_key(&old);
+    let visit = visit_board(&dir, &old, "again").unwrap();
+    assert!(visit.ledger.same_runs.is_none());
+    assert_eq!(visit.ledger.same_recipe.len(), 3);
+    assert_eq!(visit.state.book, frozen);
+    let stored = read_hypotheses(&dir);
+    let evals = &stored[0].evaluations;
+    assert_eq!(evals.len(), 41);
+    assert_eq!(evals.last().unwrap().board, first);
+    assert_eq!(evals.last().unwrap().date, "again");
+    // Include both runs registered on the original proposal board.
+    let mut expected: Vec<_> = (0..=41)
+        .flat_map(|i| weighed_now(&numbered(i), "").ids)
+        .collect();
+    expected.sort();
+    assert_eq!(known_runs(&dir), expected);
+    for i in 42..=45 {
+        let visit = visit_board(&dir, &numbered(i), "next").unwrap();
+        assert_eq!(visit.checkpoint, (i == 45).then_some(9));
+    }
+    let after = read_book(&dir);
+    assert_eq!(after.since, 0);
+    assert_eq!(&after.checkpoints[..8], &frozen.checkpoints);
+    let raw = workbench::read_memory(&file);
+    assert_eq!(raw["weighings"].as_array().unwrap().len(), 40);
+    assert_eq!(raw["other"]["keep"], true);
+    assert_eq!(
+        raw["weighing_history"]["boards"].as_array().unwrap().len(),
+        45
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn ledger_continued_runs_keep_their_place() {
+    use runforge_core::{board_key, visit_board};
+    let dir = scratch("continued");
+    let mut b = numbered(1);
+    for series in &mut b.series {
+        series
+            .samples
+            .resize(32, series.samples.last().unwrap().clone());
+    }
+    let key = board_key(&b);
+    visit_board(&dir, &b, "first").unwrap();
+    let mut later = b.series[0].samples.last().unwrap().clone();
+    later.x = Some(99.0);
+    later.loss = Some(0.001);
+    b.series[0].samples.push(later);
+    assert_eq!(board_key(&b), key);
+    let visit = visit_board(&dir, &b, "later").unwrap();
+    assert_eq!(visit.state.book.since, 1);
+    assert_eq!(visit.ledger.same_runs.unwrap().date, "first");
+    assert_eq!(
+        runforge_core::ledger_for(&dir, &b).same_runs.unwrap().date,
+        "later"
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn ledger_session_registers_evicted_ids_and_rejects_stale_evidence() {
+    use runforge_core::{Workbench, bench_board, save_session, visit_board};
+    let dir = scratch("session");
+    let file = dir.join("sidecar-memory.json");
+    for i in 1..=41 {
+        visit_board(&dir, &numbered(i), "seen").unwrap();
+    }
+    let b = numbered(41);
+    let mut session = Workbench::new(bench_board(&b), vec![], vec![], "today");
+    session.proposed.push(claim());
+    save_session(&dir, &b, &session, &[], &[]).unwrap();
+    let old = read_hypotheses(&dir);
+    let earlier = weighed_now(&numbered(1), "").ids;
+    assert!(earlier.iter().all(|id| old[0].registered_runs.contains(id)));
+    visit_board(&dir, &numbered(42), "later").unwrap();
+    let before = fs::read(&file).unwrap();
+    assert!(save_session(&dir, &b, &session, &[], &old).is_err());
+    assert_eq!(fs::read(&file).unwrap(), before);
+    assert_eq!(read_hypotheses(&dir)[0].evaluations.len(), 1);
+    let visit = visit_board(&dir, &numbered(1), "evicted").unwrap();
+    let evidence = runforge_core::evidence(&visit.state.hypotheses[0]);
+    assert_eq!(evidence.counted, ["later"]);
+    assert_eq!(evidence.left_out[0].0, "evicted");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn ledger_legacy_seeds_only_retained_identities() {
+    use runforge_core::{known_runs, visit_board};
+    let dir = scratch("legacy");
+    let file = dir.join("sidecar-memory.json");
+    for i in 1..=2 {
+        visit_board(&dir, &numbered(i), "before").unwrap();
+    }
+    let mut raw = workbench::read_memory(&file);
+    raw.remove("weighing_history");
+    raw["weighings"][0].as_object_mut().unwrap().remove("ids");
+    fs::write(&file, serde_json::to_vec(&raw).unwrap()).unwrap();
+    let retained = visit_board(&dir, &numbered(1), "again").unwrap();
+    assert_eq!(retained.state.book.since, 2);
+    assert_eq!(known_runs(&dir).len(), 2);
+    assert_eq!(
+        visit_board(&dir, &numbered(2), "unknown")
+            .unwrap()
+            .state
+            .book
+            .since,
+        3
+    );
+    assert_eq!(known_runs(&dir).len(), 4);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn ledger_legacy_evaluation_identifies_an_evicted_board_without_rebuilding_counts() {
+    use runforge_core::visit_board;
+    let dir = scratch("legacy-evaluation");
+    let file = dir.join("sidecar-memory.json");
+    write_hypotheses(&dir, &[claim()]).unwrap();
+    let b = numbered(1);
+    visit_board(&dir, &b, "before").unwrap();
+    let mut raw = workbench::read_memory(&file);
+    raw.remove("weighing_history");
+    raw.remove("weighings");
+    raw["checkpoints"]["since"] = Value::from(3);
+    fs::write(&file, serde_json::to_vec(&raw).unwrap()).unwrap();
+    let visit = visit_board(&dir, &b, "again").unwrap();
+    assert_eq!(visit.state.book.since, 3);
+    assert_eq!(visit.state.hypotheses[0].evaluations.len(), 1);
+    assert_eq!(runforge_core::known_runs(&dir).len(), 4);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn ledger_malformed_nested_data_preserves_all_bytes() {
+    use runforge_core::visit_board;
+    let dir = scratch("invalid");
+    let file = dir.join("sidecar-memory.json");
+    write_hypotheses(&dir, &[claim()]).unwrap();
+    for i in 1..=5 {
+        visit_board(&dir, &numbered(i), "first").unwrap();
+    }
+    let good: Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+    for path in [
+        "/checkpoints/since",
+        "/checkpoints/list/0/results/0/verdict",
+        "/hypotheses/0/evaluations/0/state",
+        "/hypotheses/0/evaluations/0/runs/0",
+        "/weighing_history/boards",
+        "/weighing_history/runs/0",
+        "/weighings/0/ids/0",
+        "/weighings/0/runs/0/last",
+    ] {
+        let mut bad = good.clone();
+        *bad.pointer_mut(path).unwrap() = Value::Bool(true);
+        let bytes = serde_json::to_vec(&bad).unwrap();
+        fs::write(&file, &bytes).unwrap();
+        assert!(visit_board(&dir, &numbered(6), "bad").is_err(), "{path}");
+        assert_eq!(fs::read(&file).unwrap(), bytes);
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[cfg(windows)]
+#[test]
+fn ledger_failed_replacement_preserves_book_and_retries_once() {
+    use runforge_core::visit_board;
+    use std::os::windows::fs::OpenOptionsExt;
+    let dir = scratch("retry");
+    let file = dir.join("sidecar-memory.json");
+    write_hypotheses(&dir, &[claim()]).unwrap();
+    for i in 1..=4 {
+        visit_board(&dir, &numbered(i), "first").unwrap();
+    }
+    let before = fs::read(&file).unwrap();
+    // Permit reads, but deny the final rename while the snapshot is open.
+    let guard = fs::File::options()
+        .read(true)
+        .share_mode(1)
+        .open(&file)
+        .unwrap();
+    assert!(visit_board(&dir, &numbered(5), "failed").is_err());
+    assert_eq!(fs::read(&file).unwrap(), before);
+    drop(guard);
+    assert_eq!(
+        visit_board(&dir, &numbered(5), "retry").unwrap().checkpoint,
+        Some(1)
+    );
+    let repeated = visit_board(&dir, &numbered(5), "repeat").unwrap();
+    assert_eq!(repeated.checkpoint, None);
+    assert_eq!(repeated.state.book.since, 0);
+    assert_eq!(repeated.state.hypotheses[0].evaluations.len(), 5);
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn ledger_concurrent_duplicates_and_distinct_boards_are_counted_once() {
+    use runforge_core::{read_book, visit_board};
+    let dir = scratch("concurrent");
+    write_hypotheses(&dir, &[claim()]).unwrap();
+    let barrier = std::sync::Barrier::new(2);
+    std::thread::scope(|scope| {
+        for seq in [[1, 2, 3], [1, 4, 5]] {
+            let dir = &dir;
+            let barrier = &barrier;
+            scope.spawn(move || {
+                barrier.wait();
+                for i in seq {
+                    visit_board(dir, &numbered(i), "same").unwrap();
+                }
+            });
+        }
+    });
+    let book = read_book(&dir);
+    assert_eq!(book.checkpoints.len(), 1);
+    assert_eq!(book.since, 0);
+    assert_eq!(read_hypotheses(&dir)[0].evaluations.len(), 5);
+    assert_eq!(runforge_core::known_runs(&dir).len(), 12); // Five visits plus the proposal.
+    fs::remove_dir_all(dir).unwrap();
+}

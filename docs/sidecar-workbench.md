@@ -114,6 +114,14 @@ A single folder rarely settles a knob. With three runs per setting, the exact te
 
 Tests pin the exact average of 1 over every relabeling, including with ties and unequal groups. Two simulations check the rest. Under no effect, the product crosses 20 in at most 5% of 4,000 eight-folder sequences. Under a real shift, four folders usually pass 40.
 
+### What survives reopening a folder
+
+The comparison display keeps the 40 most recent weighings and shows up to three earlier examples in each comparison group. RunForge keeps board keys and run identities separately in `weighing_history` inside `sidecar-memory.json`. A board key combines the recipe with the sorted run identities. Reopening a board after it leaves the display does not advance the five-folder clock.
+
+Each retained hypothesis keeps its evaluations in first-visit order, newest first. Retesting replaces the evaluation in place. This lets the workbench replay shared-run exclusions oldest first without revising past checkpoints. Storage grows with distinct boards, run identities and evaluations. A visit saves these updates and the recent display together. If saving fails, reopening the folder retries the visit.
+
+Older files can supply only the identities still present in saved weighings, registrations and evaluations. A run name alone cannot establish its identity. RunForge preserves the saved counter and frozen verdicts. It cannot recover discarded records or tell whether a folder with no surviving identity was opened before.
+
 ## Deferred
 
 - **A block-bootstrap interval for a run's window median** (Efron 1979). Adjacent samples are correlated, so it needs a block length.

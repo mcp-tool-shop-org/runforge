@@ -5,7 +5,10 @@
 //! same recipe or the same method. It lives in the same memory file as the
 //! notes, under its own key. It is not a database, and nothing leaves the disk.
 
+use std::collections::BTreeSet;
+use std::io::{self, ErrorKind};
 use std::path::Path;
+use workbench::{BenchState, Hypothesis, LearnedTool, Workbench};
 
 use serde_json::{Map, Value};
 
@@ -120,17 +123,74 @@ pub fn board_key(board: &Board) -> String {
     )
 }
 
-/// Every run identity the ledger holds: the runs RunForge has seen.
-pub fn known_runs(directory: &Path) -> Vec<String> {
-    let mut runs: Vec<String> = Vec::new();
-    for item in read_ledger(directory) {
-        for id in item.ids {
-            if !runs.contains(&id) {
-                runs.push(id);
+const HISTORY_KEY: &str = "weighing_history";
+
+// The recent display can evict full measurements. Membership cannot expire.
+#[derive(Default, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Seen {
+    boards: BTreeSet<String>,
+    runs: BTreeSet<String>,
+}
+
+impl Seen {
+    fn load(
+        memory: &Map<String, Value>,
+        items: &[Weighed],
+        hypotheses: &[Hypothesis],
+    ) -> io::Result<Self> {
+        let mut seen: Self = match memory.get(HISTORY_KEY) {
+            Some(raw) => serde_json::from_value(raw.clone())
+                .map_err(|e| io::Error::new(ErrorKind::InvalidData, e))?,
+            None => Self::default(),
+        };
+        if let Some(raw) = memory.get(HISTORY_KEY)
+            && (raw["boards"].as_array().map(Vec::len) != Some(seen.boards.len())
+                || raw["runs"].as_array().map(Vec::len) != Some(seen.runs.len()))
+        {
+            return Err(io::Error::new(ErrorKind::InvalidData, HISTORY_KEY));
+        }
+        // Older name-only rows cannot establish a fingerprint. Seed from
+        // retained identities before the next display eviction, never counts.
+        for item in items.iter().filter(|w| !w.ids.is_empty()) {
+            seen.boards.insert(item.key());
+            seen.runs.extend(item.ids.iter().cloned());
+        }
+        for h in hypotheses {
+            seen.runs.extend(h.registered_runs.iter().cloned());
+            for evaluation in &h.evaluations {
+                if !evaluation.runs.is_empty() {
+                    let mut ids = evaluation.runs.clone();
+                    ids.sort_unstable();
+                    if evaluation.board.ends_with(&format!("\n{}", ids.join("\n"))) {
+                        seen.boards.insert(evaluation.board.clone());
+                    }
+                    seen.runs.extend(evaluation.runs.iter().cloned());
+                }
             }
         }
+        if seen.runs.contains("") || seen.boards.contains("") {
+            return Err(io::Error::new(ErrorKind::InvalidData, HISTORY_KEY));
+        }
+        Ok(seen)
     }
-    runs
+
+    fn stage(&mut self, memory: &mut Map<String, Value>, weighed: &Weighed) -> io::Result<bool> {
+        self.runs.extend(weighed.ids.iter().cloned());
+        let first = !weighed.ids.is_empty() && self.boards.insert(weighed.key());
+        memory.insert(HISTORY_KEY.into(), serde_json::to_value(self)?);
+        Ok(first)
+    }
+}
+
+pub fn known_runs(directory: &Path) -> Vec<String> {
+    let memory = workbench::read_memory(&directory.join(MEMORY_FILE));
+    let Ok(state) = BenchState::from_memory(&memory) else {
+        return Vec::new();
+    };
+    Seen::load(&memory, &ledger_from(&memory), &state.hypotheses)
+        .map(|s| s.runs.into_iter().collect())
+        .unwrap_or_default()
 }
 
 /// The board as weighed today.
@@ -170,19 +230,22 @@ pub fn weighed_now(board: &Board, date: &str) -> Weighed {
 
 /// What the ledger already holds about this board.
 pub fn ledger_for(directory: &Path, board: &Board) -> Ledger {
-    let now = weighed_now(board, "");
+    display(&read_ledger(directory), &weighed_now(board, ""))
+}
+
+fn display(items: &[Weighed], now: &Weighed) -> Ledger {
     let key = now.key();
     let method = now.method();
     let mut ledger = Ledger::default();
-    for item in read_ledger(directory) {
+    for item in items {
         if item.key() == key {
-            ledger.same_runs.get_or_insert(item);
+            ledger.same_runs.get_or_insert_with(|| item.clone());
         } else if item.fingerprint == now.fingerprint {
             if ledger.same_recipe.len() < SHOWN {
-                ledger.same_recipe.push(item);
+                ledger.same_recipe.push(item.clone());
             }
         } else if method.is_some() && item.method() == method && ledger.same_method.len() < SHOWN {
-            ledger.same_method.push(item);
+            ledger.same_method.push(item.clone());
         }
     }
     ledger
@@ -194,31 +257,126 @@ pub fn record_weighing(directory: &Path, weighed: &Weighed) -> Result<(), std::i
         return Ok(());
     }
     workbench::update_memory(&directory.join(MEMORY_FILE), |memory| {
-        let mut items = ledger_from(memory);
-        if memory
-            .get(KEY)
-            .is_some_and(|v| v.as_array().is_none_or(|a| a.len() != items.len()))
-        {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
-                "invalid weighings",
+        let mut items = checked_ledger(memory)?;
+        let mut seen = Seen::load(memory, &items, &[])?;
+        seen.stage(memory, weighed)?;
+        stage_display(memory, &mut items, weighed);
+        Ok(true)
+    })
+}
+
+fn checked_ledger(memory: &Map<String, Value>) -> io::Result<Vec<Weighed>> {
+    let items = ledger_from(memory);
+    if memory
+        .get(KEY)
+        .is_some_and(|v| v.as_array().is_none_or(|a| a.len() != items.len()))
+    {
+        return Err(io::Error::new(ErrorKind::InvalidData, KEY));
+    }
+    Ok(items)
+}
+
+fn stage_display(memory: &mut Map<String, Value>, items: &mut Vec<Weighed>, weighed: &Weighed) {
+    if weighed.runs.is_empty() {
+        return;
+    }
+    let key = weighed.key();
+    if items
+        .iter()
+        .any(|item| item.key() == key && item.same_numbers(weighed))
+    {
+        return;
+    }
+    items.retain(|item| item.key() != key);
+    items.insert(0, weighed.clone());
+    items.truncate(KEEP);
+    memory.insert(
+        KEY.into(),
+        Value::Array(items.iter().map(to_value).collect()),
+    );
+}
+
+/// Returned only after the new state has replaced the previous file.
+pub struct BoardVisit {
+    pub ledger: Ledger,
+    pub state: BenchState,
+    pub checkpoint: Option<u32>,
+}
+
+/// Retest and count a board against a single locked snapshot. The display
+/// describes previous measurements, even though the new one is saved now.
+pub fn visit_board(directory: &Path, board: &Board, date: &str) -> io::Result<BoardVisit> {
+    let weighed = weighed_now(board, date);
+    let mut visit = None;
+    workbench::update_memory(&directory.join(MEMORY_FILE), |memory| {
+        let mut state = BenchState::from_memory(memory)?;
+        let mut items = checked_ledger(memory)?;
+        let ledger = display(&items, &weighed);
+        let mut seen = Seen::load(memory, &items, &state.hypotheses)?;
+        let first = seen.stage(memory, &weighed)?;
+
+        let method = crate::bench::board_method(board);
+        let batch: Vec<_> = state
+            .hypotheses
+            .iter()
+            .filter(|h| h.method == method)
+            .cloned()
+            .collect();
+        if !batch.is_empty() {
+            let results = crate::bench::test_all(board, &batch, &state.tools, date);
+            for (h, evaluation) in state
+                .hypotheses
+                .iter_mut()
+                .filter(|h| h.method == method)
+                .zip(results)
+            {
+                workbench::record(h, evaluation);
+            }
+        }
+        let checkpoint = state.stage_open(memory, first, date)?;
+        stage_display(memory, &mut items, &weighed);
+        visit = Some(BoardVisit {
+            ledger,
+            state,
+            checkpoint,
+        });
+        Ok(true)
+    })?;
+    Ok(visit.expect("the transaction staged a visit"))
+}
+
+/// Session proposals refer to the tools and hypothesis IDs at session start.
+/// Reject stale proposals instead of overwriting another window's retests.
+pub fn save_session(
+    directory: &Path,
+    board: &Board,
+    session: &Workbench,
+    tools: &[LearnedTool],
+    hypotheses: &[Hypothesis],
+) -> io::Result<()> {
+    workbench::update_memory(&directory.join(MEMORY_FILE), |memory| {
+        let mut state = BenchState::from_memory(memory)?;
+        if state.tools != tools || state.hypotheses != hypotheses {
+            return Err(io::Error::new(
+                ErrorKind::InvalidData,
+                "workbench changed during session",
             ));
         }
-        let key = weighed.key();
-        if items
-            .iter()
-            .any(|item| item.key() == key && item.same_numbers(weighed))
-        {
-            return Ok(false);
+        let seen = Seen::load(memory, &checked_ledger(memory)?, &state.hypotheses)?;
+        state.tools.splice(0..0, session.learned.iter().cloned());
+        for name in &session.used {
+            crate::bench::note_use(&mut state.tools, name, board);
         }
-        items.retain(|item| item.key() != key);
-        items.insert(0, weighed.clone());
-        items.truncate(KEEP);
-
-        memory.insert(
-            KEY.to_string(),
-            Value::Array(items.iter().map(to_value).collect()),
-        );
+        let mut proposed = session.proposed.clone();
+        for h in &mut proposed {
+            for id in &seen.runs {
+                if !h.registered_runs.contains(id) {
+                    h.registered_runs.push(id.clone());
+                }
+            }
+        }
+        state.hypotheses.splice(0..0, proposed);
+        state.stage_session(memory)?;
         Ok(true)
     })
 }
@@ -286,6 +444,12 @@ fn from_value(value: &Value) -> Option<Weighed> {
         .iter()
         .map(|run| {
             let run = run.as_object()?;
+            if run
+                .get("last")
+                .is_some_and(|v| !v.is_null() && !v.is_number())
+            {
+                return None;
+            }
             let field = |name: &str| run.get(name).and_then(Value::as_f64);
             Some(RunMark {
                 name: run.get("name")?.as_str()?.to_string(),
@@ -303,15 +467,13 @@ fn from_value(value: &Value) -> Option<Weighed> {
         fingerprint: object.get("fingerprint")?.as_str()?.to_string(),
         runs,
         abstain: object.get("abstain")?.as_bool()?,
-        ids: object
-            .get("ids")
-            .and_then(Value::as_array)
-            .map(|ids| {
-                ids.iter()
-                    .filter_map(Value::as_str)
-                    .map(str::to_string)
-                    .collect()
-            })
-            .unwrap_or_default(),
+        ids: match object.get("ids") {
+            None => Vec::new(),
+            Some(value) => value
+                .as_array()?
+                .iter()
+                .map(|id| id.as_str().map(str::to_owned))
+                .collect::<Option<Vec<_>>>()?,
+        },
     })
 }
