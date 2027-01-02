@@ -18,7 +18,9 @@ use runforge_core::{
     remember, report_file_name, save_session, visit_board, write_prefs,
 };
 
-use crate::instrument::{InstrumentAction, SidecarView, draw_instrument, report_date};
+use crate::instrument::{
+    InstrumentAction, SidecarView, draw_instrument, report_date, take_text_actions,
+};
 use crate::launch::{
     ALREADY_RUNNING, LaunchRequest, MISSING_TOOL, NEED_DATA, NO_CHECKPOINT, NOTHING_RUNNING,
     OPEN_FOLDER, SELECT_RUN, Session, ToolAnswer, apply_log_update, bust_tool_cache, eval_args,
@@ -55,6 +57,7 @@ fn ink(dark: bool) -> Ink {
 
 struct Row {
     file_index: usize,
+    run_id: String,
     label: String,
 }
 
@@ -529,11 +532,22 @@ impl RunForgeApp {
             .unwrap_or_default();
         ui.separator();
         ui.horizontal(|ui| {
-            ui.label("Model");
-            if ui
-                .add(egui::TextEdit::singleline(&mut self.model).desired_width(160.0))
-                .changed()
-            {
+            let model_label = ui.label("Model");
+            let model_id = ui.make_persistent_id("launch-model");
+            let model_ak = take_text_actions(ui, model_id, &mut self.model);
+            let model_field = ui
+                .add(
+                    egui::TextEdit::singleline(&mut self.model)
+                        .id(model_id)
+                        .desired_width(160.0),
+                )
+                .labelled_by(model_label.id);
+            ui.ctx().accesskit_node_builder(model_field.id, |node| {
+                node.set_label("Model");
+                node.add_action(egui::accesskit::Action::SetValue);
+                node.add_action(egui::accesskit::Action::ReplaceSelectedText);
+            });
+            if model_ak || model_field.changed() {
                 self.held = None;
             }
             ui.label("Data file");
@@ -541,19 +555,37 @@ impl RunForgeApp {
             if ui.button("Browse").clicked() {
                 self.on_browse();
             }
-            ui.label("Steps");
-            if ui
-                .add(egui::TextEdit::singleline(&mut self.steps).desired_width(72.0))
-                .changed()
-            {
+            let steps_label = ui.label("Steps");
+            let steps_id = ui.make_persistent_id("launch-steps");
+            let steps_ak = take_text_actions(ui, steps_id, &mut self.steps);
+            let steps_field = ui
+                .add(
+                    egui::TextEdit::singleline(&mut self.steps)
+                        .id(steps_id)
+                        .desired_width(72.0),
+                )
+                .labelled_by(steps_label.id);
+            ui.ctx().accesskit_node_builder(steps_field.id, |node| {
+                node.set_label("Steps");
+                node.add_action(egui::accesskit::Action::SetValue);
+                node.add_action(egui::accesskit::Action::ReplaceSelectedText);
+            });
+            if steps_ak || steps_field.changed() {
                 self.held = None;
             }
-            ui.label("Output folder");
-            ui.add(
-                egui::TextEdit::singleline(&mut output_field)
-                    .desired_width(220.0)
-                    .interactive(false),
-            );
+            let output_label = ui.label("Output folder");
+            let output_id = ui.make_persistent_id("launch-output-folder");
+            let output_widget = ui
+                .add(
+                    egui::TextEdit::singleline(&mut output_field)
+                        .id(output_id)
+                        .desired_width(220.0)
+                        .interactive(false),
+                )
+                .labelled_by(output_label.id);
+            ui.ctx().accesskit_node_builder(output_widget.id, |node| {
+                node.set_label("Output folder");
+            });
         });
         if missing {
             ui.label(MISSING_TOOL);
@@ -601,6 +633,7 @@ impl RunForgeApp {
                 let entry = &history.entries[position];
                 Row {
                     file_index: entry.file_index,
+                    run_id: entry.run_id.clone(),
                     label: row_label(entry),
                 }
             })
@@ -639,7 +672,16 @@ impl RunForgeApp {
                             }
                         },
                         |ui| {
-                            if ui.small_button("Compare").clicked() {
+                            let btn = ui.small_button("Compare");
+                            let target = if row.run_id.is_empty() {
+                                row.label.as_str()
+                            } else {
+                                row.run_id.as_str()
+                            };
+                            ui.ctx().accesskit_node_builder(btn.id, |node| {
+                                node.set_label(format!("Compare {target}"));
+                            });
+                            if btn.clicked() {
                                 compare = true;
                             }
                         },
@@ -1453,7 +1495,7 @@ mod tests {
         assert_eq!(app.selected, Some(0));
         let output = ui.show(&mut app, Vec::new());
         let betas = controls(&output, "Beta", false);
-        let compares = controls(&output, "Compare", true);
+        let compares = controls(&output, "Compare ", false);
         let id = betas.iter().find_map(|label| {
             compares
                 .iter()
@@ -2253,7 +2295,7 @@ mod tests {
         let (mut app, mut ui) = open_long("inks");
         let output = ui.show(&mut app, Vec::new());
         let alpha = controls(&output, "Alpha", false);
-        let compares = controls(&output, "Compare", true);
+        let compares = controls(&output, "Compare ", false);
         let paired = alpha.iter().find_map(|label| {
             compares
                 .iter()
@@ -2283,7 +2325,7 @@ mod tests {
         let (mut app, mut ui) = open_long("clip");
         let output = ui.show(&mut app, Vec::new());
         let labels = node_rects(&output, "qwen2.5-7b-instruct", false);
-        let compares = node_rects(&output, "Compare", true);
+        let compares = node_rects(&output, "Compare ", false);
         let row_ok = labels.iter().any(|label| {
             label.right() <= 460.0
                 && compares.iter().any(|compare| {
@@ -2630,5 +2672,113 @@ mod tests {
 
     fn output_drop(ui: &mut Harness, app: &mut RunForgeApp) {
         ui.show(app, Vec::new()).drop_without_applying_deltas();
+    }
+
+    #[test]
+    fn launch_inputs_and_compare_buttons_expose_accesskit_semantics() {
+        let (_folder, mut app, mut ui) = open_runs("a11y-launch");
+        app.find_tool = Box::new(|| ToolAnswer::Pending);
+        app.data_file = Some(PathBuf::from("notes.json"));
+        ui.click(&mut app, "Train");
+        assert!(app.held.is_some());
+
+        let output = ui.show(&mut app, Vec::new());
+        let update = output.platform_output.accesskit_update.as_ref().unwrap();
+        let label_id_for = |wanted: &str| {
+            update
+                .nodes
+                .iter()
+                .find(|(_, node)| {
+                    node.role() == egui::accesskit::Role::Label
+                        && (node.value() == Some(wanted) || node.label() == Some(wanted))
+                })
+                .map(|(id, _)| *id)
+                .unwrap_or_else(|| panic!("missing label {wanted}"))
+        };
+        let input_for_label = |label_name: &str| {
+            let lid = label_id_for(label_name);
+            update
+                .nodes
+                .iter()
+                .find(|(_, node)| {
+                    node.role() == egui::accesskit::Role::TextInput
+                        && node.labelled_by().contains(&lid)
+                        && node.label() == Some(label_name)
+                })
+                .map(|(id, node)| (*id, node))
+                .unwrap_or_else(|| panic!("missing TextInput labelled_by {label_name}"))
+        };
+
+        let (model_id, model_node) = input_for_label("Model");
+        assert!(model_node.supports_action(egui::accesskit::Action::SetValue));
+        assert!(model_node.supports_action(egui::accesskit::Action::ReplaceSelectedText));
+
+        let (steps_id, steps_node) = input_for_label("Steps");
+        assert!(steps_node.supports_action(egui::accesskit::Action::SetValue));
+        assert!(steps_node.supports_action(egui::accesskit::Action::ReplaceSelectedText));
+
+        let (_output_id, _output_node) = input_for_label("Output folder");
+
+        let compare_labels: Vec<String> = update
+            .nodes
+            .iter()
+            .filter_map(|(_, node)| {
+                let label = node.label()?;
+                if node.supports_action(egui::accesskit::Action::Click)
+                    && label.starts_with("Compare ")
+                {
+                    Some(label.to_string())
+                } else {
+                    None
+                }
+            })
+            .collect();
+        assert!(compare_labels.contains(&"Compare older".to_string()));
+        assert!(compare_labels.contains(&"Compare newer".to_string()));
+        output.drop_without_applying_deltas();
+
+        // SetValue + ReplaceSelectedText drive Model and Steps and clear held launches.
+        ui.show(
+            &mut app,
+            vec![Event::AccessKitActionRequest(
+                egui::accesskit::ActionRequest {
+                    action: egui::accesskit::Action::SetValue,
+                    target_tree: egui::accesskit::TreeId::ROOT,
+                    target_node: model_id,
+                    data: Some(egui::accesskit::ActionData::Value("qwen".into())),
+                },
+            )],
+        )
+        .drop_without_applying_deltas();
+        assert_eq!(app.model, "qwen");
+        assert!(app.held.is_none());
+
+        ui.show(
+            &mut app,
+            vec![Event::AccessKitActionRequest(
+                egui::accesskit::ActionRequest {
+                    action: egui::accesskit::Action::ReplaceSelectedText,
+                    target_tree: egui::accesskit::TreeId::ROOT,
+                    target_node: model_id,
+                    data: Some(egui::accesskit::ActionData::Value("-3b".into())),
+                },
+            )],
+        )
+        .drop_without_applying_deltas();
+        assert_eq!(app.model, "qwen-3b");
+
+        ui.show(
+            &mut app,
+            vec![Event::AccessKitActionRequest(
+                egui::accesskit::ActionRequest {
+                    action: egui::accesskit::Action::SetValue,
+                    target_tree: egui::accesskit::TreeId::ROOT,
+                    target_node: steps_id,
+                    data: Some(egui::accesskit::ActionData::Value("24".into())),
+                },
+            )],
+        )
+        .drop_without_applying_deltas();
+        assert_eq!(app.steps, "24");
     }
 }

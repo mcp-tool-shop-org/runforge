@@ -80,7 +80,7 @@ export const config: SiteConfig = {
       id: 'verdict',
       title: 'Verdicts',
       subtitle: 'How a verdict is earned: what decides a hypothesis, and what never does.',
-      columns: ['', 'Counts', 'Does not count'],
+      columns: ['Element', 'Counts', 'Does not count'],
       rows: [
         ['Folder', 'New runs, opened after the hypothesis was registered', 'Any run RunForge had already seen'],
         ['Knob', 'One knob changed, everything else equal', 'A knob that was the same on every run, or one that changed with another'],

@@ -52,88 +52,28 @@
     "fileCounts": {
       "added": 0,
       "assigned": 0,
-      "changed": 7,
+      "changed": 9,
       "moved": 0,
-      "parts": 4,
+      "parts": 2,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2027-01-01; 7 files changed content.",
+        "sentence": "Nothing structural changed since 2027-01-01; 9 files changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "7ecd02e301bd8e0d33658ab97d271c00a361ca63",
-      "generatedAt": "2027-01-01T10:02:52.032Z"
+      "commit": "fb11976941ec90f5a316f2fcb04bb3d5725844ee",
+      "generatedAt": "2027-01-01T10:31:38.516Z"
     },
     "unchanged": true
   },
   "changesTogether": [
     {
       "a": "crates/runforge-core/src/bench.rs",
-      "b": "crates/runforge-core/tests/bench.rs",
-      "either": 7,
-      "partLabels": [
-        "runforge-core",
-        "runforge-core"
-      ],
-      "parts": [
-        "runforge-core",
-        "runforge-core"
-      ],
-      "relation": "inside",
-      "shared": 6
-    },
-    {
-      "a": "crates/runforge-core/src/lib.rs",
-      "b": "crates/runforge-core/src/report.rs",
-      "either": 10,
-      "partLabels": [
-        "runforge-core",
-        "runforge-core"
-      ],
-      "parts": [
-        "runforge-core",
-        "runforge-core"
-      ],
-      "relation": "inside",
-      "shared": 6
-    },
-    {
-      "a": "crates/runforge-core/src/lib.rs",
-      "b": "crates/runforge-core/src/session.rs",
-      "either": 12,
-      "partLabels": [
-        "runforge-core",
-        "runforge-core"
-      ],
-      "parts": [
-        "runforge-core",
-        "runforge-core"
-      ],
-      "relation": "inside",
-      "shared": 6
-    },
-    {
-      "a": "crates/runforge-core/src/lib.rs",
-      "b": "crates/runforge/src/instrument.rs",
-      "either": 12,
-      "partLabels": [
-        "runforge-core",
-        "runforge"
-      ],
-      "parts": [
-        "runforge-core",
-        "runforge"
-      ],
-      "relation": "b-imports-a",
-      "shared": 6
-    },
-    {
-      "a": "crates/runforge-core/src/ledger.rs",
       "b": "crates/runforge-core/tests/bench.rs",
       "either": 8,
       "partLabels": [
@@ -145,7 +85,52 @@
         "runforge-core"
       ],
       "relation": "inside",
-      "shared": 4
+      "shared": 6
+    },
+    {
+      "a": "crates/runforge-core/src/ledger.rs",
+      "b": "crates/runforge-core/tests/bench.rs",
+      "either": 9,
+      "partLabels": [
+        "runforge-core",
+        "runforge-core"
+      ],
+      "parts": [
+        "runforge-core",
+        "runforge-core"
+      ],
+      "relation": "inside",
+      "shared": 5
+    },
+    {
+      "a": "crates/runforge-core/src/lib.rs",
+      "b": "crates/runforge-core/src/report.rs",
+      "either": 11,
+      "partLabels": [
+        "runforge-core",
+        "runforge-core"
+      ],
+      "parts": [
+        "runforge-core",
+        "runforge-core"
+      ],
+      "relation": "inside",
+      "shared": 6
+    },
+    {
+      "a": "crates/runforge-core/src/lib.rs",
+      "b": "crates/runforge-core/tests/bench.rs",
+      "either": 12,
+      "partLabels": [
+        "runforge-core",
+        "runforge-core"
+      ],
+      "parts": [
+        "runforge-core",
+        "runforge-core"
+      ],
+      "relation": "inside",
+      "shared": 6
     }
   ],
   "changesTogetherNote": [
@@ -153,7 +138,7 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 2 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "fb11976941ec90f5a316f2fcb04bb3d5725844ee",
+  "commit": "ec91765274a65ff8ae87956e6922b49a070ed9db",
   "defaultBranch": "main",
   "derived": "12 parts, mostly Rust (41 files), CSS (2), PowerShell (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 7 doors; CI, formula_expr, history_json, runforge and wording_fence each reach 3 parts, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages. formula_expr, history_json, runforge and wording_fence are commands built from crates/runforge and fuzz (nothing ships them).",
   "doors": [
@@ -529,7 +514,7 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2027-01-01T10:31:38.516Z",
+  "generatedAt": "2027-01-02T08:44:47.131Z",
   "limits": [
     "4 writes and 1 read use paths built at run time and are not named here.",
     "3 writes and 5 reads go to a path their caller passes, not to this repository.",

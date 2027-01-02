@@ -602,7 +602,8 @@ fn draw_bench(ui: &mut egui::Ui, sidecar: &mut SidecarView<'_>) -> bool {
 ///
 /// egui 0.36 handles neither for TextEdit, so a UI Automation SetValue (a
 /// screen reader, or anything driving the window) never reached the string.
-fn take_text_actions(ui: &egui::Ui, id: egui::Id, text: &mut String) {
+/// Returns `true` if any AccessKit text action updated `text`.
+pub(crate) fn take_text_actions(ui: &egui::Ui, id: egui::Id, text: &mut String) -> bool {
     use egui::accesskit::{Action, ActionData};
     let mut requests = Vec::new();
     ui.input_mut(|input| {
@@ -619,6 +620,7 @@ fn take_text_actions(ui: &egui::Ui, id: egui::Id, text: &mut String) {
             }
         });
     });
+    let changed = !requests.is_empty();
     for (action, value) in requests {
         let mut state = egui::text_edit::TextEditState::load(ui.ctx(), id).unwrap_or_default();
         let chars = text.chars().count();
@@ -639,6 +641,7 @@ fn take_text_actions(ui: &egui::Ui, id: egui::Id, text: &mut String) {
             .set_char_range(Some(egui::text::CCursorRange::one(caret)));
         state.store(ui.ctx(), id);
     }
+    changed
 }
 
 /// One learned tool for the pane: name, formula, meaning, and how far it has come.
