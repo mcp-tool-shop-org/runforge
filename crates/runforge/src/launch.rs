@@ -963,6 +963,14 @@ fn command_line_string(program: &Path, args: &[String]) -> String {
         .to_string()
 }
 
+#[cfg(windows)]
+fn attr_list_layout(bytes: usize) -> Result<std::alloc::Layout, &'static str> {
+    if bytes == 0 {
+        return Err(START_FAILED);
+    }
+    std::alloc::Layout::from_size_align(bytes, 16).map_err(|_| START_FAILED)
+}
+
 /// Attach the child to a hidden pseudoconsole. No shell and no new environment.
 ///
 /// A pipe is not a console, so CPython would block-buffer stdout until the first
@@ -1006,6 +1014,7 @@ fn spawn_console_session(request: LaunchRequest) -> Result<LiveSession, &'static
                 }
             }
             if let Some(layout) = self.layout
+                && layout.size() > 0
                 && !self.list.is_null()
             {
                 unsafe {
@@ -1052,6 +1061,15 @@ fn spawn_console_session(request: LaunchRequest) -> Result<LiveSession, &'static
             &raw mut security,
             0,
         );
+        if pipe_in == 0
+            || pipe_out == 0
+            || owned.input_read.is_null()
+            || owned.input_write.is_null()
+            || owned.output_read.is_null()
+            || owned.output_write.is_null()
+        {
+            return Err(START_FAILED);
+        }
         let created = CreatePseudoConsole(
             (50u32 << 16) | 240,
             owned.input_read,
@@ -1064,19 +1082,18 @@ fn spawn_console_session(request: LaunchRequest) -> Result<LiveSession, &'static
         owned.input_read = std::ptr::null_mut();
         close_handle(owned.output_write);
         owned.output_write = std::ptr::null_mut();
-        if pipe_in == 0 || pipe_out == 0 || created < 0 || owned.console.is_null() {
+        if created < 0 || owned.console.is_null() {
             return Err(START_FAILED);
         }
         let mut bytes = 0usize;
         InitializeProcThreadAttributeList(std::ptr::null_mut(), 1, 0, &raw mut bytes);
-        let Ok(layout) = std::alloc::Layout::from_size_align(bytes, 16) else {
-            return Err(START_FAILED);
-        };
-        owned.layout = Some(layout);
-        owned.list = std::alloc::alloc(layout);
-        if owned.list.is_null() {
+        let layout = attr_list_layout(bytes)?;
+        let list = std::alloc::alloc(layout);
+        if list.is_null() {
             return Err(START_FAILED);
         }
+        owned.layout = Some(layout);
+        owned.list = list;
         let init = InitializeProcThreadAttributeList(owned.list.cast(), 1, 0, &raw mut bytes);
         if init == 0 {
             return Err(START_FAILED);
@@ -2091,6 +2108,15 @@ mod tests {
             && size_of::<super::SecurityAttributes>() == 24
             && size_of::<super::Coord>() == 4;
         assert!(startup);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn attr_list_layout_rejects_zero_size() {
+        assert!(super::attr_list_layout(0).is_err());
+        let layout = super::attr_list_layout(48).unwrap();
+        assert_eq!(layout.size(), 48);
+        assert_eq!(layout.align(), 16);
     }
 
     #[cfg(windows)]

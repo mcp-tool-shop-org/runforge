@@ -256,6 +256,23 @@ fn http(
     Ok(text)
 }
 
+/// Maximum raw HTTP response bytes accepted from the local Ollama daemon.
+const MAX_HTTP_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
+
+fn read_bounded<R: Read>(mut reader: R, max_bytes: usize) -> Result<Vec<u8>, String> {
+    let mut bytes = Vec::new();
+    let cap = (max_bytes as u64).saturating_add(1);
+    match reader.by_ref().take(cap).read_to_end(&mut bytes) {
+        Ok(_) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::TimedOut && !bytes.is_empty() => {}
+        Err(error) => return Err(error.to_string()),
+    }
+    if bytes.len() > max_bytes {
+        return Err("The local model sent a response that is too large.".to_string());
+    }
+    Ok(bytes)
+}
+
 fn exchange(
     port: u16,
     method: &str,
@@ -286,12 +303,7 @@ fn exchange(
     if let Some(body) = body {
         stream.write_all(body).map_err(|error| error.to_string())?;
     }
-    let mut bytes = Vec::new();
-    match stream.read_to_end(&mut bytes) {
-        Ok(_) => {}
-        Err(error) if error.kind() == std::io::ErrorKind::TimedOut && !bytes.is_empty() => {}
-        Err(error) => return Err(error.to_string()),
-    }
+    let bytes = read_bounded(&mut stream, MAX_HTTP_RESPONSE_BYTES)?;
     split_http(&bytes)
 }
 
@@ -352,11 +364,24 @@ fn decode_chunks(mut rest: &[u8]) -> Result<Vec<u8>, String> {
         if size == 0 {
             break;
         }
-        if rest.len() < size + 2 {
+        let needed = size
+            .checked_add(2)
+            .ok_or_else(|| "The local model sent a bad chunk.".to_string())?;
+        if rest.len() < needed {
             return Err("The local model sent a short chunk.".to_string());
         }
+        if &rest[size..needed] != b"\r\n" {
+            return Err("The local model sent a bad chunk.".to_string());
+        }
+        let next_len = out
+            .len()
+            .checked_add(size)
+            .ok_or_else(|| "The local model sent a response that is too large.".to_string())?;
+        if next_len > MAX_HTTP_RESPONSE_BYTES {
+            return Err("The local model sent a response that is too large.".to_string());
+        }
         out.extend_from_slice(&rest[..size]);
-        rest = &rest[size + 2..];
+        rest = &rest[needed..];
     }
     Ok(out)
 }
@@ -673,5 +698,24 @@ mod tests {
         assert_eq!(model_digest(tags, "b:2"), None);
         assert_eq!(model_digest(tags, "c:3"), None);
         assert_eq!(model_digest("not json", "a:1"), None);
+    }
+
+    #[test]
+    fn decode_chunks_rejects_overflow_and_bad_terminator() {
+        // Extreme chunk size near usize::MAX must return Err, never panic on size + 2
+        let overflow_hex = format!("{:x}\r\nhello\r\n0\r\n\r\n", usize::MAX);
+        assert!(decode_chunks(overflow_hex.as_bytes()).is_err());
+        let near_max_hex = format!("{:x}\r\nhello\r\n0\r\n\r\n", usize::MAX - 1);
+        assert!(decode_chunks(near_max_hex.as_bytes()).is_err());
+        // Missing CRLF terminator after chunk payload
+        assert!(decode_chunks(b"5\r\nhelloXX0\r\n\r\n").is_err());
+    }
+
+    #[test]
+    fn read_bounded_rejects_oversized_http_response() {
+        let payload = [b'a'; 128];
+        assert_eq!(super::read_bounded(&payload[..], 128).unwrap().len(), 128);
+        let err = super::read_bounded(&payload[..], 64).unwrap_err();
+        assert!(err.contains("too large"), "unexpected error: {err}");
     }
 }

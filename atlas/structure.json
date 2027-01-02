@@ -684,47 +684,52 @@
               "line": 733
             },
             {
-              "in": "spawn_console_session",
+              "in": "attr_list_layout",
               "kind": "err",
-              "line": 1068
+              "line": 969
             },
             {
               "in": "spawn_console_session",
               "kind": "err",
-              "line": 1073
+              "line": 1071
             },
             {
               "in": "spawn_console_session",
               "kind": "err",
-              "line": 1078
+              "line": 1086
             },
             {
               "in": "spawn_console_session",
               "kind": "err",
-              "line": 1082
+              "line": 1093
             },
             {
               "in": "spawn_console_session",
               "kind": "err",
-              "line": 1097
+              "line": 1099
             },
             {
               "in": "spawn_console_session",
               "kind": "err",
-              "line": 1131
+              "line": 1114
             },
             {
               "in": "spawn_console_session",
               "kind": "err",
-              "line": 1139
+              "line": 1148
             },
             {
               "in": "spawn_console_session",
               "kind": "err",
-              "line": 1145
+              "line": 1156
+            },
+            {
+              "in": "spawn_console_session",
+              "kind": "err",
+              "line": 1162
             }
           ],
-          "hash": "7d5c5a281724607ad8bbf3b4e3f03414632ef79135da2dc6d5e6802babbfac9b",
+          "hash": "c4fd3eddb2a407a2225b459e7e337c6e252993add63b98bc0f75df751bddbdb6",
           "path": "crates/runforge/src/launch.rs",
           "testsInside": true
         },
@@ -2084,27 +2089,42 @@
               "line": 254
             },
             {
-              "in": "exchange",
+              "in": "read_bounded",
               "kind": "match-err",
-              "line": 292
+              "line": 267
             },
             {
-              "in": "exchange",
+              "in": "read_bounded",
               "kind": "match-err",
-              "line": 293
+              "line": 268
             },
             {
-              "in": "exchange",
+              "in": "read_bounded",
               "kind": "err",
-              "line": 293
+              "line": 268
+            },
+            {
+              "in": "read_bounded",
+              "kind": "err",
+              "line": 271
             },
             {
               "in": "decode_chunks",
               "kind": "err",
-              "line": 356
+              "line": 371
+            },
+            {
+              "in": "decode_chunks",
+              "kind": "err",
+              "line": 374
+            },
+            {
+              "in": "decode_chunks",
+              "kind": "err",
+              "line": 381
             }
           ],
-          "hash": "d095fe801d031fd3c427483d4c120653f2db4a48b72accde6a4b5f6b371ef567",
+          "hash": "4256b0e32063c08c5e968b00f79be6fd9d9a4636e9972d5eb442c2c2f6fa4827",
           "importsFiles": [
             "crates/workbench/src/session.rs",
             "crates/workbench/src/testing.rs"
@@ -3044,7 +3064,7 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "ec91765274a65ff8ae87956e6922b49a070ed9db",
+    "commit": "e15ea11a2a9139ffeddd803bda6f0574bcc003e4",
     "tracked": 128
   },
   "landings": [
