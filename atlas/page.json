@@ -52,7 +52,7 @@
     "fileCounts": {
       "added": 0,
       "assigned": 0,
-      "changed": 9,
+      "changed": 2,
       "moved": 0,
       "parts": 2,
       "removed": 0,
@@ -61,13 +61,13 @@
     "items": [
       {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2027-01-01; 9 files changed content.",
+        "sentence": "Nothing structural changed since 2027-01-02; 2 files changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "fb11976941ec90f5a316f2fcb04bb3d5725844ee",
-      "generatedAt": "2027-01-01T10:31:38.516Z"
+      "commit": "ec91765274a65ff8ae87956e6922b49a070ed9db",
+      "generatedAt": "2027-01-02T08:44:47.131Z"
     },
     "unchanged": true
   },
@@ -138,7 +138,7 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 2 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "ec91765274a65ff8ae87956e6922b49a070ed9db",
+  "commit": "e15ea11a2a9139ffeddd803bda6f0574bcc003e4",
   "defaultBranch": "main",
   "derived": "12 parts, mostly Rust (41 files), CSS (2), PowerShell (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 7 doors; CI, formula_expr, history_json, runforge and wording_fence each reach 3 parts, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages. formula_expr, history_json, runforge and wording_fence are commands built from crates/runforge and fuzz (nothing ships them).",
   "doors": [
@@ -514,7 +514,7 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2027-01-02T08:44:47.131Z",
+  "generatedAt": "2027-01-02T12:29:20.810Z",
   "limits": [
     "4 writes and 1 read use paths built at run time and are not named here.",
     "3 writes and 5 reads go to a path their caller passes, not to this repository.",

@@ -1,6 +1,6 @@
 # runforge: how it works
 
-Mapped at 2027-01-02 from commit ec91765 by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit e15ea11 by Atlas 1.28.0.
 
 ## What this is
 
@@ -8,9 +8,9 @@ A Windows instrument for fine-tuning runs: it draws every stored sample from a f
 
 12 parts, mostly Rust (41 files), CSS (2), PowerShell (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 7 doors; CI, formula_expr, history_json, runforge and wording_fence each reach 3 parts, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages. formula_expr, history_json, runforge and wording_fence are commands built from crates/runforge and fuzz (nothing ships them).
 
-## What changed since 2027-01-01 (fb11976)
+## What changed since 2027-01-02 (ec91765)
 
-Nothing structural changed since 2027-01-01; 9 files changed content.
+Nothing structural changed since 2027-01-02; 2 files changed content.
 
 ## What comes in
 
