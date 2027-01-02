@@ -36,11 +36,11 @@
           "path": ".github/dependabot.yml"
         },
         {
-          "hash": "182e93a7d03edd8751b362b6609a3a85301439ad26d0cd651090a37b61c82218",
+          "hash": "1e81afc0fee733374edbad1f9304d5fe366d1661ee3faabd41a3843b5ffc773c",
           "path": ".github/workflows/ci.yml"
         },
         {
-          "hash": "ff1d3c6fddb8288ff5ab883a087f014c227ac870f988646c9016566ae0853a4c",
+          "hash": "e0d81aa6e33c33aafebfb096ae06197fb65ce0d3785fa39ec6a42a1bd5dae698",
           "path": ".github/workflows/pages.yml"
         },
         {
@@ -2574,6 +2574,7 @@
       ],
       "uses": [
         "EmbarkStudios/cargo-deny-action",
+        "Swatinem/rust-cache",
         "actions/checkout",
         "actions/download-artifact",
         "actions/setup-node",
@@ -2606,6 +2607,26 @@
       ],
       "elsewhere": [],
       "file": ".github/workflows/pages.yml",
+      "gated": [
+        {
+          "jobs": [
+            "build",
+            "deploy"
+          ],
+          "pushes": false,
+          "sends": [
+            "deploysPages"
+          ],
+          "stages": [],
+          "when": {
+            "branches": [
+              "main"
+            ],
+            "byHand": true,
+            "event": "push"
+          }
+        }
+      ],
       "jobs": [
         {
           "basis": "declared",
@@ -2693,7 +2714,7 @@
       "runsCount": 2,
       "secrets": [],
       "sends": {
-        "deploysPages": true,
+        "deploysPages": false,
         "dispatchesTo": [],
         "opensIssues": false,
         "opensIssuesOnFailure": false,
@@ -2704,6 +2725,16 @@
       },
       "stages": [],
       "triggers": [
+        {
+          "branches": [
+            "main"
+          ],
+          "event": "pull_request",
+          "paths": [
+            ".github/workflows/pages.yml",
+            "site/**"
+          ]
+        },
         {
           "branches": [
             "main"
@@ -3064,7 +3095,7 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "e15ea11a2a9139ffeddd803bda6f0574bcc003e4",
+    "commit": "6c90c35e689ec7bb58909f8e943e975f5ea62521",
     "tracked": 128
   },
   "landings": [
