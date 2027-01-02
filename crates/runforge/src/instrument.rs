@@ -1,5 +1,7 @@
 //! The series window: every sample, the recipe board, the low row, the sidecar.
 
+use std::sync::Arc;
+
 use eframe::egui::{self, Color32, RichText, Stroke};
 use egui_plot::{Line, MarkerShape, Plot, PlotPoints, Points};
 use runforge_core::{
@@ -22,14 +24,8 @@ pub struct SidecarView<'a> {
     pub status: &'a str,
     pub answer: &'a str,
     pub can_ask: bool,
-    /// Earlier weighings of these runs, this recipe, or this method.
-    pub ledger: &'a Ledger,
-    /// Hypotheses for this method, each with its latest test.
-    pub hypotheses: &'a [Hypothesis],
     /// Learned tools.
     pub tools: &'a [LearnedTool],
-    /// The checkpoints that issue verdicts.
-    pub book: &'a Book,
     /// The calls of the last workbench session.
     pub trace: &'a [Step],
     /// The formula box and what it last gave.
@@ -55,34 +51,137 @@ struct Hover {
     extra: String,
 }
 
+/// Per-series x-sorted hover index shared via `Arc` across loss and LR plots.
+struct HoverIndex {
+    by_series: Vec<(String, Vec<Hover>)>,
+}
+
+impl HoverIndex {
+    fn build(board: &Board) -> Self {
+        let mut by_series = Vec::with_capacity(board.series.len());
+        for series in &board.series {
+            let mut rows = Vec::with_capacity(series.samples.len());
+            for sample in &series.samples {
+                let Some(x) = sample.x else { continue };
+                let extra = sample
+                    .extra
+                    .iter()
+                    .map(|(key, value)| format!("{key} {}", recipe_text(value)))
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                rows.push(Hover {
+                    name: series.name.clone(),
+                    x,
+                    loss: sample.loss,
+                    lr: sample.lr,
+                    extra,
+                });
+            }
+            rows.sort_by(|a, b| a.x.total_cmp(&b.x));
+            by_series.push((series.name.clone(), rows));
+        }
+        Self { by_series }
+    }
+
+    fn nearest(&self, name: &str, x: f64) -> Option<&Hover> {
+        if !name.is_empty() {
+            return self
+                .by_series
+                .iter()
+                .find(|(series_name, _)| series_name == name)
+                .and_then(|(_, rows)| nearest_in_sorted(rows, x));
+        }
+        self.by_series
+            .iter()
+            .filter_map(|(_, rows)| nearest_in_sorted(rows, x))
+            .min_by(|left, right| {
+                (left.x - x)
+                    .abs()
+                    .total_cmp(&(right.x - x).abs())
+                    .then_with(|| left.name.cmp(&right.name))
+            })
+    }
+}
+
+fn nearest_in_sorted(rows: &[Hover], x: f64) -> Option<&Hover> {
+    if rows.is_empty() {
+        return None;
+    }
+    let pos = rows.partition_point(|row| row.x.total_cmp(&x).is_lt());
+    match (pos.checked_sub(1).and_then(|i| rows.get(i)), rows.get(pos)) {
+        (Some(left), Some(right)) => {
+            if (right.x - x).abs().total_cmp(&(left.x - x).abs()).is_lt() {
+                Some(right)
+            } else {
+                Some(left)
+            }
+        }
+        (Some(left), None) => Some(left),
+        (None, Some(right)) => Some(right),
+        (None, None) => None,
+    }
+}
+
+/// Cached per-board weighing, formatted report, omission text, and shared hover index.
+/// Built once when a series folder loads or after a workbench session updates tools/hypotheses.
+pub(crate) struct InstrumentCache {
+    pub(crate) date: Option<String>,
+    pub(crate) weighing: Weighing,
+    pub(crate) report: String,
+    pub(crate) omission: String,
+    hover: Arc<HoverIndex>,
+}
+
+impl InstrumentCache {
+    pub(crate) fn build(
+        board: &Board,
+        ledger: &Ledger,
+        hypotheses: &[Hypothesis],
+        tools: &[LearnedTool],
+        book: &Book,
+    ) -> Self {
+        let date = report_date();
+        let weighing = weigh(board);
+        let report =
+            comparison_report_full(board, date.as_deref(), ledger, hypotheses, tools, book);
+        let omission = orientation_omission(board);
+        let hover = Arc::new(HoverIndex::build(board));
+        Self {
+            date,
+            weighing,
+            report,
+            omission,
+            hover,
+        }
+    }
+}
+
 const LINK: &str = "series-epoch";
 
 pub fn draw_instrument(
     ui: &mut egui::Ui,
     board: &Board,
     reading: &Reading,
+    cache: &InstrumentCache,
     sidecar: &mut SidecarView<'_>,
     focus: Option<&str>,
 ) -> InstrumentAction {
     let dark = ui.visuals().dark_mode;
-    let weighing = weigh(board);
-    let report = comparison_report_full(
-        board,
-        report_date().as_deref(),
-        sidecar.ledger,
-        sidecar.hypotheses,
-        sidecar.tools,
-        sidecar.book,
-    );
-    let omission = orientation_omission(board);
     let mut action = InstrumentAction::None;
     egui::Panel::right("sidecar")
         .exact_size(340.0)
         .show(ui, |ui| {
-            action = draw_sidecar(ui, reading, &weighing, sidecar, &report, &omission);
+            action = draw_sidecar(
+                ui,
+                reading,
+                &cache.weighing,
+                sidecar,
+                &cache.report,
+                &cache.omission,
+            );
         });
     egui::CentralPanel::default().show(ui, |ui| {
-        if let Some(name) = draw_stage(ui, board, reading, dark, focus) {
+        if let Some(name) = draw_stage(ui, board, reading, &cache.hover, dark, focus) {
             action = InstrumentAction::Focus(name);
         }
     });
@@ -93,6 +192,7 @@ fn draw_stage(
     ui: &mut egui::Ui,
     board: &Board,
     reading: &Reading,
+    hover: &Arc<HoverIndex>,
     dark: bool,
     focus: Option<&str>,
 ) -> Option<String> {
@@ -126,12 +226,11 @@ fn draw_stage(
     draw_recipe(ui, board, dark);
     ui.add_space(8.0);
     let chosen = draw_legend(ui, board, dark, focus);
-    let hover = hover_rows(board);
     let loss_height = (ui.available_height() * 0.34).clamp(200.0, 300.0);
-    draw_loss(ui, board, reading, dark, loss_height, &hover, focus);
+    draw_loss(ui, board, reading, dark, loss_height, hover, focus);
     ui.label("Every sample. Log loss. The diamond is the lowest sample. Scroll brushes the epoch range. Select a seed to read it through the others.");
     ui.add_space(4.0);
-    draw_lr(ui, board, dark, &hover, focus);
+    draw_lr(ui, board, dark, hover, focus);
     ui.label("Learning rate on the same epochs. Its vertical scale is its own.");
     ui.add_space(8.0);
     draw_band(ui, board, reading, dark, focus);
@@ -270,7 +369,7 @@ fn draw_loss(
     reading: &Reading,
     dark: bool,
     height: f32,
-    hover: &[Hover],
+    hover: &Arc<HoverIndex>,
     focus: Option<&str>,
 ) {
     let axis = ui.id().with(LINK);
@@ -282,7 +381,7 @@ fn draw_loss(
         .link_cursor(axis, egui::Vec2b::new(true, false))
         .y_axis_formatter(|mark, _| format_measure(10f64.powf(mark.value)))
         .label_formatter({
-            let hover = hover_owned(hover);
+            let hover = Arc::clone(hover);
             move |position| Some(format_hover(&hover, position))
         })
         .show(ui, |plot| {
@@ -307,7 +406,13 @@ fn draw_loss(
         });
 }
 
-fn draw_lr(ui: &mut egui::Ui, board: &Board, dark: bool, hover: &[Hover], focus: Option<&str>) {
+fn draw_lr(
+    ui: &mut egui::Ui,
+    board: &Board,
+    dark: bool,
+    hover: &Arc<HoverIndex>,
+    focus: Option<&str>,
+) {
     let axis = ui.id().with(LINK);
     Plot::new("series-lr")
         .height(120.0)
@@ -316,7 +421,7 @@ fn draw_lr(ui: &mut egui::Ui, board: &Board, dark: bool, hover: &[Hover], focus:
         .link_axis(axis, egui::Vec2b::new(true, false))
         .link_cursor(axis, egui::Vec2b::new(true, false))
         .label_formatter({
-            let hover = hover_owned(hover);
+            let hover = Arc::clone(hover);
             move |position| Some(format_hover(&hover, position))
         })
         .show(ui, |plot| {
@@ -763,60 +868,16 @@ fn draw_lr_lines(
     }
 }
 
-fn hover_rows(board: &Board) -> Vec<Hover> {
-    let mut rows = Vec::new();
-    for series in &board.series {
-        for sample in &series.samples {
-            let Some(x) = sample.x else { continue };
-            let extra = sample
-                .extra
-                .iter()
-                .map(|(key, value)| format!("{key} {}", recipe_text(value)))
-                .collect::<Vec<_>>()
-                .join("\n");
-            rows.push(Hover {
-                name: series.name.clone(),
-                x,
-                loss: sample.loss,
-                lr: sample.lr,
-                extra,
-            });
-        }
-    }
-    rows
-}
-
-fn hover_owned(rows: &[Hover]) -> Vec<Hover> {
-    rows.iter()
-        .map(|row| Hover {
-            name: row.name.clone(),
-            x: row.x,
-            loss: row.loss,
-            lr: row.lr,
-            extra: row.extra.clone(),
-        })
-        .collect()
-}
-
-fn format_hover(rows: &[Hover], position: &egui_plot::HoverPosition<'_>) -> String {
+fn format_hover(index: &HoverIndex, position: &egui_plot::HoverPosition<'_>) -> String {
     let (name, x) = match position {
         egui_plot::HoverPosition::NearDataPoint {
             plot_name,
             position,
             ..
-        } => (plot_name.to_string(), position.x),
-        egui_plot::HoverPosition::Elsewhere { position } => (String::new(), position.x),
+        } => (*plot_name, position.x),
+        egui_plot::HoverPosition::Elsewhere { position } => ("", position.x),
     };
-    let nearest = rows
-        .iter()
-        .filter(|row| name.is_empty() || row.name == name)
-        .min_by(|left, right| {
-            (left.x - x)
-                .abs()
-                .total_cmp(&(right.x - x).abs())
-                .then_with(|| left.name.cmp(&right.name))
-        });
-    let Some(row) = nearest else {
+    let Some(row) = index.nearest(name, x) else {
         return format!("epoch {}", format_measure(x));
     };
     let loss = row
@@ -880,5 +941,47 @@ fn note_color(dark: bool) -> Color32 {
         Color32::from_rgb(0xff, 0xd9, 0x3d)
     } else {
         Color32::from_rgb(0x6b, 0x44, 0x00)
+    }
+}
+
+#[cfg(test)]
+mod hover_tests {
+    use super::*;
+
+    fn mk(name: &str, xs: &[f64]) -> (String, Vec<Hover>) {
+        let mut rows: Vec<Hover> = xs
+            .iter()
+            .map(|&x| Hover {
+                name: name.to_string(),
+                x,
+                loss: Some(1.0 / (x + 1.0)),
+                lr: Some(1e-4),
+                extra: String::new(),
+            })
+            .collect();
+        rows.sort_by(|a, b| a.x.total_cmp(&b.x));
+        (name.to_string(), rows)
+    }
+
+    #[test]
+    fn hover_index_binary_search_matches_linear_scan() {
+        let index = HoverIndex {
+            by_series: vec![
+                mk("beta", &[0.0, 2.0, 4.0, 8.0]),
+                mk("alpha", &[1.0, 2.0, 5.0, 9.0]),
+            ],
+        };
+        // Exact tie at x = 2.0 across series prefers lexicographically earlier "alpha".
+        let hit = index.nearest("", 2.0).unwrap();
+        assert_eq!(hit.name, "alpha");
+        assert_eq!(hit.x, 2.0);
+        // Querying named series restricts lookup to that series.
+        let hit_beta = index.nearest("beta", 4.9).unwrap();
+        assert_eq!(hit_beta.name, "beta");
+        assert_eq!(hit_beta.x, 4.0);
+        // Out-of-bounds queries clamp to endpoints.
+        assert_eq!(index.nearest("alpha", -5.0).unwrap().x, 1.0);
+        assert_eq!(index.nearest("alpha", 100.0).unwrap().x, 9.0);
+        assert!(index.nearest("missing", 2.0).is_none());
     }
 }

@@ -52,29 +52,43 @@
     "fileCounts": {
       "added": 0,
       "assigned": 0,
-      "changed": 2,
+      "changed": 3,
       "moved": 0,
-      "parts": 1,
+      "parts": 2,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
         "kind": "door",
-        "sentence": "Deploy site to GitHub Pages now also starts on a pull request to main touching 2 paths.",
+        "sentence": "CI now also runs crates/runforge/src/ and crates/workbench/src/bench.rs.",
         "subjects": [
-          ".github/workflows/pages.yml"
+          ".github/workflows/ci.yml",
+          "crates/runforge/src/",
+          "crates/workbench/src/bench.rs"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "CI no longer runs crates/runforge/src/app.rs, crates/runforge/src/launch.rs, crates/runforge/src/main.rs and 2 more.",
+        "subjects": [
+          ".github/workflows/ci.yml",
+          "crates/runforge/src/app.rs",
+          "crates/runforge/src/launch.rs",
+          "crates/runforge/src/main.rs",
+          "crates/runforge/src/sidecar.rs",
+          "crates/runforge/src/store.rs"
         ]
       },
       {
         "kind": "counts",
-        "sentence": "2 files changed content, across 1 part.",
+        "sentence": "3 files changed content, across 2 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "e15ea11a2a9139ffeddd803bda6f0574bcc003e4",
-      "generatedAt": "2027-01-02T12:29:20.810Z"
+      "commit": "6c90c35e689ec7bb58909f8e943e975f5ea62521",
+      "generatedAt": "2027-01-02T14:12:48.058Z"
     },
     "unchanged": false
   },
@@ -145,7 +159,7 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 2 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "6c90c35e689ec7bb58909f8e943e975f5ea62521",
+  "commit": "8ac61bdb504149be27b55c8b7247f405ef2fb391",
   "defaultBranch": "main",
   "derived": "12 parts, mostly Rust (41 files), CSS (2), PowerShell (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 7 doors; CI, formula_expr, history_json, runforge and wording_fence each reach 3 parts, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages. formula_expr, history_json, runforge and wording_fence are commands built from crates/runforge and fuzz (nothing ships them).",
   "doors": [
@@ -187,18 +201,15 @@
         "crates/runforge-core/src/weigh.rs",
         "crates/runforge-core/tests/",
         "crates/runforge/build.rs",
-        "crates/runforge/src/app.rs",
-        "crates/runforge/src/launch.rs",
-        "crates/runforge/src/main.rs",
-        "crates/runforge/src/sidecar.rs",
-        "crates/runforge/src/store.rs",
+        "crates/runforge/src/",
+        "crates/workbench/src/bench.rs",
         "crates/workbench/src/board.rs",
         "crates/workbench/src/format.rs",
         "crates/workbench/src/ollama.rs",
         "crates/workbench/tests/"
       ],
-      "runsCount": 17,
-      "runsMore": 21,
+      "runsCount": 14,
+      "runsMore": 23,
       "sends": [
         "uploads coverage to Codecov"
       ],
@@ -522,7 +533,7 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2027-01-02T14:12:48.058Z",
+  "generatedAt": "2027-01-02T16:39:33.899Z",
   "limits": [
     "4 writes and 1 read use paths built at run time and are not named here.",
     "3 writes and 5 reads go to a path their caller passes, not to this repository.",
@@ -560,12 +571,12 @@
   "startReason": "This path follows formula_expr (a command built from fuzz, which nothing ships) from its entry, since CI runs only tests, scripts that import no code here and checks.",
   "summary": "A Windows instrument for fine-tuning runs: it draws every stored sample from a folder of run records, writes a report, and gives a local model a workbench. A Rust core library and a workbench crate shared with ScalarScope, with an egui desktop app on top.",
   "summaryFrom": "person",
-  "testFiles": 24,
+  "testFiles": 26,
   "testedBy": {
     "fuzz": 0,
-    "runforge": 5,
+    "runforge": 6,
     "runforge-core": 12,
-    "workbench": 12
+    "workbench": 13
   },
   "testedCodeParts": 4,
   "testedInside": [
