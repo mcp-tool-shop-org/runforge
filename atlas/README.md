@@ -1,6 +1,6 @@
 # runforge: how it works
 
-Mapped at 2027-01-01 from commit fb11976 by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit ec91765 by Atlas 1.28.0.
 
 ## What this is
 
@@ -8,9 +8,9 @@ A Windows instrument for fine-tuning runs: it draws every stored sample from a f
 
 12 parts, mostly Rust (41 files), CSS (2), PowerShell (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 7 doors; CI, formula_expr, history_json, runforge and wording_fence each reach 3 parts, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages. formula_expr, history_json, runforge and wording_fence are commands built from crates/runforge and fuzz (nothing ships them).
 
-## What changed since 2027-01-01 (7ecd02e)
+## What changed since 2027-01-01 (fb11976)
 
-Nothing structural changed since 2027-01-01; 7 files changed content.
+Nothing structural changed since 2027-01-01; 9 files changed content.
 
 ## What comes in
 
@@ -56,11 +56,10 @@ scripts holds only PowerShell files, which this map does not read, so what uses 
 
 ## What tends to change together
 
-- **crates/runforge-core/src/bench.rs** and **crates/runforge-core/tests/bench.rs** changed together in 6 of 7 commits, inside the runforge-core part.
-- **crates/runforge-core/src/lib.rs** and **crates/runforge-core/src/report.rs** changed together in 6 of 10 commits, inside the runforge-core part.
-- **crates/runforge-core/src/lib.rs** and **crates/runforge-core/src/session.rs** changed together in 6 of 12 commits, inside the runforge-core part.
-- **crates/runforge-core/src/lib.rs** and **crates/runforge/src/instrument.rs** changed together in 6 of 12 commits, and the runforge part imports the runforge-core part.
-- **crates/runforge-core/src/ledger.rs** and **crates/runforge-core/tests/bench.rs** changed together in 4 of 8 commits, inside the runforge-core part.
+- **crates/runforge-core/src/bench.rs** and **crates/runforge-core/tests/bench.rs** changed together in 6 of 8 commits, inside the runforge-core part.
+- **crates/runforge-core/src/ledger.rs** and **crates/runforge-core/tests/bench.rs** changed together in 5 of 9 commits, inside the runforge-core part.
+- **crates/runforge-core/src/lib.rs** and **crates/runforge-core/src/report.rs** changed together in 6 of 11 commits, inside the runforge-core part.
+- **crates/runforge-core/src/lib.rs** and **crates/runforge-core/tests/bench.rs** changed together in 6 of 12 commits, inside the runforge-core part.
 
 Confidence is low: fewer than 25 source files reach 10 revisions in the window.
 

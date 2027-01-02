@@ -6,3 +6,19 @@
 @theme {
   --color-accent: #06b6d4;
 }
+
+/* Prevent CSS Grid children and wide tables/code blocks from overflowing at 320px */
+.grid > * {
+  min-width: 0;
+}
+
+pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}

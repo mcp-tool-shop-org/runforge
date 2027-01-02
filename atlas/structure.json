@@ -400,120 +400,120 @@
             {
               "in": "load_folder",
               "kind": "match-err",
-              "line": 186
+              "line": 189
             },
             {
               "in": "load_folder",
               "kind": "match-err",
-              "line": 190
+              "line": 193
             },
             {
               "in": "load_folder",
               "kind": "match-err",
-              "line": 191
+              "line": 194
             },
             {
               "in": "load_series",
               "kind": "match-err",
-              "line": 230
+              "line": 233
             },
             {
               "in": "load_series",
               "kind": "match-err",
-              "line": 237
+              "line": 240
             },
             {
               "in": "load_series",
               "kind": "match-err",
-              "line": 262
+              "line": 265
             },
             {
               "in": "load_series",
               "kind": "match-err",
-              "line": 266
+              "line": 269
             },
             {
               "in": "instrument",
               "kind": "match-err",
-              "line": 318
+              "line": 321
             },
             {
               "in": "poll_sidecar",
               "kind": "match-err",
-              "line": 368
+              "line": 371
             },
             {
               "in": "poll_sidecar",
               "kind": "match-err",
-              "line": 369
+              "line": 372
             },
             {
               "in": "keep_session",
               "kind": "match-err",
-              "line": 397
+              "line": 400
             },
             {
               "in": "set_theme",
               "kind": "match-err",
-              "line": 420
+              "line": 423
             },
             {
               "in": "save_text",
               "kind": "match-err",
-              "line": 431
+              "line": 434
             },
             {
               "in": "begin",
               "kind": "err",
-              "line": 742
+              "line": 784
             },
             {
               "in": "begin",
               "kind": "err",
-              "line": 746
+              "line": 788
             },
             {
               "in": "begin",
               "kind": "err",
-              "line": 750
+              "line": 792
             },
             {
               "in": "on_train",
-              "kind": "match-err",
-              "line": 802
-            },
-            {
-              "in": "on_train",
-              "kind": "match-err",
-              "line": 816
-            },
-            {
-              "in": "on_eval",
-              "kind": "match-err",
-              "line": 823
-            },
-            {
-              "in": "on_eval",
-              "kind": "match-err",
-              "line": 837
-            },
-            {
-              "in": "on_export",
               "kind": "match-err",
               "line": 844
             },
             {
+              "in": "on_train",
+              "kind": "match-err",
+              "line": 858
+            },
+            {
+              "in": "on_eval",
+              "kind": "match-err",
+              "line": 865
+            },
+            {
+              "in": "on_eval",
+              "kind": "match-err",
+              "line": 879
+            },
+            {
               "in": "on_export",
               "kind": "match-err",
-              "line": 862
+              "line": 886
+            },
+            {
+              "in": "on_export",
+              "kind": "match-err",
+              "line": 904
             },
             {
               "in": "launch",
               "kind": "match-err",
-              "line": 891
+              "line": 933
             }
           ],
-          "hash": "a8581eaf9d44acd42d96665d63d5e6828a3792549f566e2ddcc4d470d0ec967b",
+          "hash": "06772dad9b556c0faedd11072dfee1b93e718957f4a409c8fc6c59e1b3f91b7c",
           "importsFiles": [
             "crates/runforge-core/src/lib.rs",
             "crates/runforge/src/instrument.rs",
@@ -525,14 +525,14 @@
             {
               "calls": [
                 {
-                  "line": 952,
+                  "line": 994,
                   "name": "finite_points",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
                   }
                 },
                 {
-                  "line": 973,
+                  "line": 1015,
                   "name": "curve_segments",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
@@ -540,7 +540,7 @@
                   "via": "draw_series"
                 },
                 {
-                  "line": 981,
+                  "line": 1023,
                   "name": "finite_points",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
@@ -556,14 +556,14 @@
             {
               "calls": [
                 {
-                  "line": 973,
+                  "line": 1015,
                   "name": "curve_segments",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
                   }
                 },
                 {
-                  "line": 981,
+                  "line": 1023,
                   "name": "finite_points",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
@@ -578,7 +578,7 @@
             {
               "calls": [
                 {
-                  "line": 1000,
+                  "line": 1042,
                   "name": "format_f64",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
@@ -593,7 +593,7 @@
             {
               "calls": [
                 {
-                  "line": 1023,
+                  "line": 1065,
                   "name": "format_f64",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
@@ -612,9 +612,10 @@
           "exports": [
             "draw_instrument",
             "report_date",
+            "take_text_actions",
             "tool_line"
           ],
-          "hash": "7635072080b63143d6394136ca2fe13fa38828de5949f580650af31bcd9e8daa",
+          "hash": "e32b6083733c1ea4c9fbe5fc14ae9437e33cc410ea6f0028791b6438bb606193",
           "importsFiles": [
             "crates/runforge-core/src/lib.rs",
             "crates/runforge-core/src/weigh.rs"
@@ -1374,7 +1375,7 @@
       "externals": 0,
       "files": [
         {
-          "hash": "8baa48d04cf3df3bf9e8812df5f60d792ef7a5ce912bc36bc7be99c230bee91a",
+          "hash": "573236bcf7bcf9d32a4f6d2af4c53d49a4e2027e902a7668079575f16ebd2fa4",
           "importNames": [
             {
               "form": "import",
@@ -1430,11 +1431,11 @@
           "path": "site/astro.config.mjs"
         },
         {
-          "hash": "bfc70d71ae203261f004086b7998e13c4d86bf44cdbf07ccd7382475dc5ef10b",
+          "hash": "d928c9d6165f4a87fec55ae89f0f15f532c93edb275dd8c97edfbece9c5a5cb9",
           "path": "site/package-lock.json"
         },
         {
-          "hash": "9c39e620ebae2c5718ecd8c6188bd3451409a614ec8f5308dc15d5fd886e5b91",
+          "hash": "ecd92828123d8d737d3dda7c6e9f80b387ad88069c83bb6056c5c9b5b5f863ca",
           "path": "site/package.json"
         },
         {
@@ -1511,7 +1512,7 @@
           "path": "site/src/content/docs/handbook/workbench.md"
         },
         {
-          "hash": "4fb84a646c4d833c33f4058e1ed1775849e855c65e5adb7e45d2a633674bd603",
+          "hash": "56bdb8f9af6e4dad81297bbe87d510d597b446c6cdeddac544bcf03990d12221",
           "importNames": [
             {
               "form": "import",
@@ -1616,7 +1617,7 @@
         },
         {
           "constantOnly": true,
-          "hash": "ee61f8d92181b37ac0b353b4d76e1c74d6721a86dc0ba1ea0fd8410e6934ff99",
+          "hash": "7affb5f939213fe3ef63a8ed40df5ca5e66d083c1e7d9828b804333497942340",
           "importNames": [
             {
               "form": "import",
@@ -1641,11 +1642,11 @@
           "path": "site/src/site-config.ts"
         },
         {
-          "hash": "11c88abe909fd824ede50a044fd29ea0ce42db1b174c5f9175aac7514a046188",
+          "hash": "893b2025c8882df9db1c5ee38bb0eade981c96df84094207c1d31f48e109c541",
           "path": "site/src/styles/global.css"
         },
         {
-          "hash": "b17173f07c0db8b532533b5de48035355a12d9582f0918d75b12214b07d53a17",
+          "hash": "38fdd61d7bc6d14f218e402eb91211cf7cf776d629ae25378bd3a9d87265d0e0",
           "path": "site/src/styles/starlight-custom.css"
         },
         {
@@ -3043,7 +3044,7 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "fb11976941ec90f5a316f2fcb04bb3d5725844ee",
+    "commit": "ec91765274a65ff8ae87956e6922b49a070ed9db",
     "tracked": 128
   },
   "landings": [

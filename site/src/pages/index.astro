@@ -32,4 +32,21 @@ import { config } from '../site-config';
       {s.kind === 'api' && <ApiList apis={s.apis} />}
     </Section>
   ))}
+
+  <script>
+    // Ensure horizontally scrollable code containers can receive keyboard focus (WCAG 2.2 SC 2.1.1).
+    for (const el of document.querySelectorAll('pre, .overflow-x-auto')) {
+      if (!el.hasAttribute('tabindex')) {
+        el.setAttribute('tabindex', '0');
+      }
+      if (!el.hasAttribute('role')) {
+        el.setAttribute('role', 'region');
+      }
+      if (!el.hasAttribute('aria-label')) {
+        const heading = el.closest('article, section, div')?.querySelector('h2, h3, h4, .card-title');
+        const title = heading?.textContent?.trim();
+        el.setAttribute('aria-label', title ? `${title} code example` : 'Code example');
+      }
+    }
+  </script>
 </BaseLayout>

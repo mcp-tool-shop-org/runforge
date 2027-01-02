@@ -14,7 +14,7 @@ export default defineConfig({
         'Windows bench for a backpropagate output folder. It lists the runs, draws the stored loss, and can start an already-installed backprop.',
       logo: {
         src: './src/assets/logo.png',
-        alt: 'RunForge',
+        alt: '',
         href: '/runforge/',
         replacesTitle: true,
       },
