@@ -54,22 +54,29 @@
       "assigned": 0,
       "changed": 2,
       "moved": 0,
-      "parts": 2,
+      "parts": 1,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
+        "kind": "door",
+        "sentence": "Deploy site to GitHub Pages now also starts on a pull request to main touching 2 paths.",
+        "subjects": [
+          ".github/workflows/pages.yml"
+        ]
+      },
+      {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2027-01-02; 2 files changed content.",
+        "sentence": "2 files changed content, across 1 part.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "ec91765274a65ff8ae87956e6922b49a070ed9db",
-      "generatedAt": "2027-01-02T08:44:47.131Z"
+      "commit": "e15ea11a2a9139ffeddd803bda6f0574bcc003e4",
+      "generatedAt": "2027-01-02T12:29:20.810Z"
     },
-    "unchanged": true
+    "unchanged": false
   },
   "changesTogether": [
     {
@@ -138,7 +145,7 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 2 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "e15ea11a2a9139ffeddd803bda6f0574bcc003e4",
+  "commit": "6c90c35e689ec7bb58909f8e943e975f5ea62521",
   "defaultBranch": "main",
   "derived": "12 parts, mostly Rust (41 files), CSS (2), PowerShell (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 7 doors; CI, formula_expr, history_json, runforge and wording_fence each reach 3 parts, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages. formula_expr, history_json, runforge and wording_fence are commands built from crates/runforge and fuzz (nothing ships them).",
   "doors": [
@@ -225,10 +232,11 @@
       "runsCount": 2,
       "runsMore": 0,
       "sends": [
-        "deploys the site"
+        "deploys the site on a push to main or by hand"
       ],
       "stages": [],
       "triggers": [
+        "on a pull request to main touching 2 paths",
         "on a push to main touching 2 paths",
         "or by hand"
       ]
@@ -514,7 +522,7 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2027-01-02T12:29:20.810Z",
+  "generatedAt": "2027-01-02T14:12:48.058Z",
   "limits": [
     "4 writes and 1 read use paths built at run time and are not named here.",
     "3 writes and 5 reads go to a path their caller passes, not to this repository.",

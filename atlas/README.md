@@ -1,6 +1,6 @@
 # runforge: how it works
 
-Mapped at 2027-01-02 from commit e15ea11 by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit 6c90c35 by Atlas 1.28.0.
 
 ## What this is
 
@@ -8,14 +8,15 @@ A Windows instrument for fine-tuning runs: it draws every stored sample from a f
 
 12 parts, mostly Rust (41 files), CSS (2), PowerShell (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 7 doors; CI, formula_expr, history_json, runforge and wording_fence each reach 3 parts, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages. formula_expr, history_json, runforge and wording_fence are commands built from crates/runforge and fuzz (nothing ships them).
 
-## What changed since 2027-01-02 (ec91765)
+## What changed since 2027-01-02 (e15ea11)
 
-Nothing structural changed since 2027-01-02; 2 files changed content.
+- Deploy site to GitHub Pages now also starts on a pull request to main touching 2 paths.
+- 2 files changed content, across 1 part.
 
 ## What comes in
 
 1. **CI.** On a pull request touching 8 paths; on a push to main touching 8 paths; or by hand. Runs crates/runforge-core/src/expr.rs, crates/runforge-core/src/parse.rs, crates/runforge-core/src/report.rs and 21 more; checks crates/runforge-core/src/lib.rs and crates/workbench/src/lib.rs.
-2. **Deploy site to GitHub Pages.** On a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
+2. **Deploy site to GitHub Pages.** On a pull request to main touching 2 paths; on a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
 3. **OpenSSF Scorecard.** On a `branch_protection_rule` event; on a schedule (`29 17 * * 2`), Tuesday at 17:29 UTC; or by hand. Runs no file this map can see.
 4. **formula_expr** (a command built from fuzz, which nothing ships). Runs fuzz/fuzz_targets/formula_expr.rs.
 5. **history_json** (a command built from fuzz, which nothing ships). Runs fuzz/fuzz_targets/history_json.rs.
@@ -33,7 +34,7 @@ CI writes nothing this map can see.
 
 ## The other doors
 
-**Deploy site to GitHub Pages** runs site/astro.config.mjs and site/src/, and deploys the site.
+**Deploy site to GitHub Pages** runs site/astro.config.mjs and site/src/, and deploys the site on a push to main or by hand.
 
 **OpenSSF Scorecard** runs no file this map can see and uploads a SARIF report to code scanning.
 
