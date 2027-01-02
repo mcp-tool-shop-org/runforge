@@ -400,120 +400,120 @@
             {
               "in": "load_folder",
               "kind": "match-err",
-              "line": 189
+              "line": 197
             },
             {
               "in": "load_folder",
               "kind": "match-err",
-              "line": 193
+              "line": 201
             },
             {
               "in": "load_folder",
               "kind": "match-err",
-              "line": 194
+              "line": 202
             },
             {
               "in": "load_series",
               "kind": "match-err",
-              "line": 233
+              "line": 242
             },
             {
               "in": "load_series",
               "kind": "match-err",
-              "line": 240
+              "line": 249
             },
             {
               "in": "load_series",
               "kind": "match-err",
-              "line": 265
+              "line": 283
             },
             {
               "in": "load_series",
               "kind": "match-err",
-              "line": 269
+              "line": 287
             },
             {
               "in": "instrument",
               "kind": "match-err",
-              "line": 321
+              "line": 358
             },
             {
               "in": "poll_sidecar",
               "kind": "match-err",
-              "line": 371
+              "line": 413
             },
             {
               "in": "poll_sidecar",
               "kind": "match-err",
-              "line": 372
+              "line": 414
             },
             {
               "in": "keep_session",
               "kind": "match-err",
-              "line": 400
+              "line": 443
             },
             {
               "in": "set_theme",
               "kind": "match-err",
-              "line": 423
+              "line": 466
             },
             {
               "in": "save_text",
               "kind": "match-err",
-              "line": 434
+              "line": 477
             },
             {
               "in": "begin",
               "kind": "err",
-              "line": 784
-            },
-            {
-              "in": "begin",
-              "kind": "err",
-              "line": 788
-            },
-            {
-              "in": "begin",
-              "kind": "err",
-              "line": 792
-            },
-            {
-              "in": "on_train",
-              "kind": "match-err",
-              "line": 844
-            },
-            {
-              "in": "on_train",
-              "kind": "match-err",
-              "line": 858
-            },
-            {
-              "in": "on_eval",
-              "kind": "match-err",
               "line": 865
             },
             {
+              "in": "begin",
+              "kind": "err",
+              "line": 869
+            },
+            {
+              "in": "begin",
+              "kind": "err",
+              "line": 873
+            },
+            {
+              "in": "on_train",
+              "kind": "match-err",
+              "line": 925
+            },
+            {
+              "in": "on_train",
+              "kind": "match-err",
+              "line": 939
+            },
+            {
               "in": "on_eval",
               "kind": "match-err",
-              "line": 879
+              "line": 946
+            },
+            {
+              "in": "on_eval",
+              "kind": "match-err",
+              "line": 960
             },
             {
               "in": "on_export",
               "kind": "match-err",
-              "line": 886
+              "line": 967
             },
             {
               "in": "on_export",
               "kind": "match-err",
-              "line": 904
+              "line": 985
             },
             {
               "in": "launch",
               "kind": "match-err",
-              "line": 933
+              "line": 1014
             }
           ],
-          "hash": "06772dad9b556c0faedd11072dfee1b93e718957f4a409c8fc6c59e1b3f91b7c",
+          "hash": "8f73eccd3637cba2727a0120b987a96637b456a995d63447e22f3d76eb3bbbab",
           "importsFiles": [
             "crates/runforge-core/src/lib.rs",
             "crates/runforge/src/instrument.rs",
@@ -525,14 +525,15 @@
             {
               "calls": [
                 {
-                  "line": 994,
-                  "name": "finite_points",
+                  "line": 1093,
+                  "name": "Point",
+                  "receiver": "LossSample",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
                   }
                 },
                 {
-                  "line": 1015,
+                  "line": 1119,
                   "name": "curve_segments",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
@@ -540,7 +541,7 @@
                   "via": "draw_series"
                 },
                 {
-                  "line": 1023,
+                  "line": 1127,
                   "name": "finite_points",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
@@ -556,14 +557,14 @@
             {
               "calls": [
                 {
-                  "line": 1015,
+                  "line": 1119,
                   "name": "curve_segments",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
                   }
                 },
                 {
-                  "line": 1023,
+                  "line": 1127,
                   "name": "finite_points",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
@@ -578,7 +579,7 @@
             {
               "calls": [
                 {
-                  "line": 1042,
+                  "line": 1146,
                   "name": "format_f64",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
@@ -593,7 +594,7 @@
             {
               "calls": [
                 {
-                  "line": 1065,
+                  "line": 1169,
                   "name": "format_f64",
                   "target": {
                     "file": "crates/runforge-core/src/lib.rs"
@@ -615,12 +616,13 @@
             "take_text_actions",
             "tool_line"
           ],
-          "hash": "e32b6083733c1ea4c9fbe5fc14ae9437e33cc410ea6f0028791b6438bb606193",
+          "hash": "6c84e15b80f761ad708e6b605cf7e6ebfac3460ebed339a7457dc86d634f0456",
           "importsFiles": [
             "crates/runforge-core/src/lib.rs",
             "crates/runforge-core/src/weigh.rs"
           ],
-          "path": "crates/runforge/src/instrument.rs"
+          "path": "crates/runforge/src/instrument.rs",
+          "testsInside": true
         },
         {
           "exports": [
@@ -831,7 +833,7 @@
       "testRunners": [
         "cargo test"
       ],
-      "testedBy": 5,
+      "testedBy": 6,
       "testedInside": true,
       "unresolvedSites": 0
     },
@@ -1734,111 +1736,112 @@
             {
               "in": "test",
               "kind": "match-err",
-              "line": 648
+              "line": 722
             },
             {
               "in": "test",
               "kind": "match-err",
-              "line": 652
+              "line": 726
             },
             {
               "in": "learn_tool",
               "kind": "err",
-              "line": 914
+              "line": 988
             },
             {
               "in": "learn_tool",
               "kind": "err",
-              "line": 924
+              "line": 998
             },
             {
               "in": "learn_tool",
               "kind": "err",
-              "line": 932
+              "line": 1006
             },
             {
               "in": "learn_tool",
               "kind": "match-err",
-              "line": 937
+              "line": 1011
             },
             {
               "in": "learn_tool",
               "kind": "err",
-              "line": 938
+              "line": 1012
             },
             {
               "in": "learn_tool",
               "kind": "err",
-              "line": 945
+              "line": 1019
             },
             {
               "in": "learn_tool",
               "kind": "err",
-              "line": 950
+              "line": 1024
             },
             {
               "in": "stage_tools",
               "kind": "err",
-              "line": 1021
+              "line": 1095
             },
             {
               "in": "stage_hypotheses",
               "kind": "err",
-              "line": 1056
+              "line": 1130
             },
             {
               "in": "propose",
               "kind": "err",
-              "line": 1106
+              "line": 1180
             },
             {
               "in": "propose",
               "kind": "err",
-              "line": 1112
+              "line": 1186
             },
             {
               "in": "propose",
               "kind": "err",
-              "line": 1116
+              "line": 1190
             },
             {
               "in": "propose",
               "kind": "err",
-              "line": 1123
+              "line": 1197
             },
             {
               "in": "write_book",
               "kind": "err",
-              "line": 1611
+              "line": 1716
             },
             {
               "in": "from_memory",
               "kind": "err",
-              "line": 1673
+              "line": 1778
             },
             {
               "in": "from_memory",
               "kind": "err",
-              "line": 1686
+              "line": 1791
             },
             {
               "in": "from_memory",
               "kind": "err",
-              "line": 1707
+              "line": 1812
             },
             {
               "in": "stage_open",
               "kind": "err",
-              "line": 1743
+              "line": 1848
             }
           ],
-          "hash": "4c2f5862b2f627c2704deb77709a0d2b716ee781acc6ff79638454534f44c67b",
+          "hash": "b505c97135d2bf819f3bec8ed5d6f2bdf0f0cdb6f2e6775370529c174cc9adf6",
           "importsFiles": [
             "crates/workbench/src/board.rs",
             "crates/workbench/src/expr.rs",
             "crates/workbench/src/format.rs"
           ],
-          "path": "crates/workbench/src/bench.rs"
+          "path": "crates/workbench/src/bench.rs",
+          "testsInside": true
         },
         {
           "exports": [
@@ -2233,7 +2236,7 @@
       "testRunners": [
         "cargo test"
       ],
-      "testedBy": 12,
+      "testedBy": 13,
       "unresolvedSites": 0
     }
   ],
@@ -2445,37 +2448,17 @@
           "via": "cargo clippy"
         },
         {
+          "directory": true,
           "job": "test",
           "matched": true,
-          "path": "crates/runforge/src/app.rs",
+          "path": "crates/runforge/src/",
           "runKind": "executes",
           "via": "cargo test"
         },
         {
           "job": "test",
           "matched": true,
-          "path": "crates/runforge/src/launch.rs",
-          "runKind": "executes",
-          "via": "cargo test"
-        },
-        {
-          "job": "test",
-          "matched": true,
-          "path": "crates/runforge/src/main.rs",
-          "runKind": "executes",
-          "via": "cargo clippy"
-        },
-        {
-          "job": "test",
-          "matched": true,
-          "path": "crates/runforge/src/sidecar.rs",
-          "runKind": "executes",
-          "via": "cargo test"
-        },
-        {
-          "job": "test",
-          "matched": true,
-          "path": "crates/runforge/src/store.rs",
+          "path": "crates/workbench/src/bench.rs",
           "runKind": "executes",
           "via": "cargo test"
         },
@@ -2516,7 +2499,7 @@
           "via": "cargo test"
         }
       ],
-      "runsCount": 19,
+      "runsCount": 16,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -2532,7 +2515,7 @@
       "tests": [
         {
           "coverage": true,
-          "files": 24,
+          "files": 26,
           "job": "test",
           "runner": "cargo test",
           "step": "Test"
@@ -3095,7 +3078,7 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "6c90c35e689ec7bb58909f8e943e975f5ea62521",
+    "commit": "8ac61bdb504149be27b55c8b7247f405ef2fb391",
     "tracked": 128
   },
   "landings": [
@@ -3313,6 +3296,6 @@
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 24,
+  "testFiles": 26,
   "unassigned": []
 }

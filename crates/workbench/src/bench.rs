@@ -352,7 +352,71 @@ fn pairs_above(high: &[f64], low: &[f64]) -> f64 {
     count
 }
 
-/// Exact one-sided p of the Mann-Whitney statistic, by enumerating every relabeling (Mann and Whitney 1947).
+/// Exact distribution of `2 * pairs_above(H, L)` over all `C(n, k)` subsets of `pool` of size `k`,
+/// using integer double-midranks so no per-subset vectors or brute-force subset enumerations occur.
+///
+/// Requires `pool` to contain no `NaN` values and `k <= pool.len()`.
+fn double_midrank_u2_distribution(pool: &[f64], k: usize) -> Vec<u64> {
+    let n = pool.len();
+    let m = n - k;
+    let max_u2 = 2 * k * m;
+    let mut weights = Vec::with_capacity(n);
+    for &x in pool {
+        let mut w = 1usize;
+        for &y in pool {
+            if x > y {
+                w += 2;
+            } else if x == y {
+                w += 1;
+            }
+        }
+        weights.push(w);
+    }
+    let max_sum = 2 * n * k;
+    let stride = max_sum + 1;
+    let mut dp = vec![0u64; (k + 1) * stride];
+    dp[0] = 1;
+    let mut cur_max_sum = 0usize;
+    for (idx, &w) in weights.iter().enumerate() {
+        let max_j = k.min(idx + 1);
+        let next_max_sum = (cur_max_sum + w).min(max_sum);
+        for j in (1..=max_j).rev() {
+            let dst_off = j * stride;
+            let src_off = (j - 1) * stride;
+            let hi_s = next_max_sum.min(cur_max_sum + w);
+            for s in w..=hi_s {
+                let prev = dp[src_off + s - w];
+                if prev != 0 {
+                    dp[dst_off + s] += prev;
+                }
+            }
+        }
+        cur_max_sum = next_max_sum;
+    }
+    let offset = k * (k + 1);
+    let mut counts = vec![0u64; max_u2 + 1];
+    let row_off = k * stride;
+    for u2 in 0..=max_u2 {
+        counts[u2] = dp[row_off + offset + u2];
+    }
+    counts
+}
+
+fn pairs_above_twice(high: &[f64], low: &[f64]) -> usize {
+    let mut count = 0usize;
+    for &h in high {
+        for &l in low {
+            if h > l {
+                count += 2;
+            } else if h == l {
+                count += 1;
+            }
+        }
+    }
+    count
+}
+
+/// Exact one-sided p of the Mann-Whitney statistic across every relabeling (Mann and Whitney 1947).
 ///
 /// `Higher` asks how often a relabeled high group sits at least this far above the low group.
 pub fn exact_p(low: &[f64], high: &[f64], direction: Direction) -> f64 {
@@ -361,6 +425,16 @@ pub fn exact_p(low: &[f64], high: &[f64], direction: Direction) -> f64 {
     let k = high.len();
     if low.is_empty() || high.is_empty() || n > 20 {
         return 1.0;
+    }
+    if pool.iter().all(|v| !v.is_nan()) {
+        let counts = double_midrank_u2_distribution(&pool, k);
+        let obs_u2 = pairs_above_twice(high, low);
+        let total: u64 = counts.iter().sum();
+        let at_least: u64 = match direction {
+            Direction::Higher => counts[obs_u2..].iter().sum(),
+            Direction::Lower => counts[..=obs_u2].iter().sum(),
+        };
+        return at_least as f64 / total as f64;
     }
     let statistic = |high: &[f64], low: &[f64]| match direction {
         Direction::Higher => pairs_above(high, low),
@@ -1300,6 +1374,37 @@ pub fn permutation_e(low: &[f64], high: &[f64], direction: Direction) -> Option<
     };
     let observed = share(high, low);
     let lambda = lambda_for(low.len(), high.len());
+    if pool.iter().all(|v| !v.is_nan()) {
+        let counts = double_midrank_u2_distribution(&pool, k);
+        let total: u64 = counts.iter().sum();
+        let mut top = f64::NEG_INFINITY;
+        for (u2, &count) in counts.iter().enumerate() {
+            if count == 0 {
+                continue;
+            }
+            let above = u2 as f64 * 0.5;
+            let s = match direction {
+                Direction::Higher => above / pairs,
+                Direction::Lower => (pairs - above) / pairs,
+            };
+            top = top.max(lambda * s);
+        }
+        let weighted_sum: f64 = counts
+            .iter()
+            .enumerate()
+            .filter(|&(_, &count)| count > 0)
+            .map(|(u2, &count)| {
+                let above = u2 as f64 * 0.5;
+                let s = match direction {
+                    Direction::Higher => above / pairs,
+                    Direction::Lower => (pairs - above) / pairs,
+                };
+                (count as f64) * (lambda * s - top).exp()
+            })
+            .sum();
+        let mean = weighted_sum / total as f64;
+        return Some((lambda * observed - top).exp() / mean);
+    }
     // Log-sum-exp over the relabelings, so a large lambda cannot overflow.
     let mut exponents = Vec::new();
     let mut pick = Vec::with_capacity(k);
@@ -1757,5 +1862,113 @@ impl BenchState {
     pub fn stage_session(&self, memory: &mut Map<String, Value>) -> std::io::Result<()> {
         stage_tools(memory, &self.tools)?;
         stage_hypotheses(memory, &self.hypotheses)
+    }
+}
+
+#[cfg(test)]
+mod dp_rank_tests {
+    use super::*;
+
+    fn brute_exact_p(low: &[f64], high: &[f64], direction: Direction) -> f64 {
+        let pool: Vec<f64> = low.iter().chain(high).copied().collect();
+        let n = pool.len();
+        let k = high.len();
+        let stat = |h: &[f64], l: &[f64]| match direction {
+            Direction::Higher => pairs_above(h, l),
+            Direction::Lower => pairs_above(l, h),
+        };
+        let obs = stat(high, low);
+        let mut at_least = 0u64;
+        let mut total = 0u64;
+        let mut pick = Vec::with_capacity(k);
+        combinations(n, k, 0, &mut pick, &mut |chosen| {
+            let (mut h, mut l) = (Vec::with_capacity(k), Vec::with_capacity(n - k));
+            for (idx, val) in pool.iter().enumerate() {
+                if chosen.contains(&idx) {
+                    h.push(*val);
+                } else {
+                    l.push(*val);
+                }
+            }
+            total += 1;
+            if stat(&h, &l) >= obs - 1e-12 {
+                at_least += 1;
+            }
+        });
+        at_least as f64 / total as f64
+    }
+
+    fn brute_permutation_e(low: &[f64], high: &[f64], direction: Direction) -> f64 {
+        let pool: Vec<f64> = low.iter().chain(high).copied().collect();
+        let n = pool.len();
+        let k = high.len();
+        let pairs = (low.len() * high.len()) as f64;
+        let share = |h: &[f64], l: &[f64]| {
+            let above = pairs_above(h, l);
+            match direction {
+                Direction::Higher => above / pairs,
+                Direction::Lower => (pairs - above) / pairs,
+            }
+        };
+        let obs = share(high, low);
+        let lambda = lambda_for(low.len(), high.len());
+        let mut exps = Vec::new();
+        let mut pick = Vec::with_capacity(k);
+        combinations(n, k, 0, &mut pick, &mut |chosen| {
+            let (mut h, mut l) = (Vec::with_capacity(k), Vec::with_capacity(n - k));
+            for (idx, val) in pool.iter().enumerate() {
+                if chosen.contains(&idx) {
+                    h.push(*val);
+                } else {
+                    l.push(*val);
+                }
+            }
+            exps.push(lambda * share(&h, &l));
+        });
+        let top = exps.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let mean = exps.iter().map(|x| (x - top).exp()).sum::<f64>() / exps.len() as f64;
+        (lambda * obs - top).exp() / mean
+    }
+
+    #[test]
+    fn dp_exact_p_and_permutation_e_match_brute_force_with_ties() {
+        let cases: &[(&[f64], &[f64])] = &[
+            (&[1.0, 2.0, 3.0], &[4.0, 5.0, 6.0]),
+            (&[1.0, 2.0, 2.0, 4.0], &[2.0, 2.0, 5.0]),
+            (&[3.0, 3.0, 3.0], &[3.0, 3.0, 3.0]),
+            (&[5.0, 1.0, 3.5, 2.0], &[2.0, 4.5, 1.0, 6.0, 3.5]),
+        ];
+        for &(low, high) in cases {
+            for dir in [Direction::Higher, Direction::Lower] {
+                let dp_p = exact_p(low, high, dir);
+                let bf_p = brute_exact_p(low, high, dir);
+                assert!(
+                    (dp_p - bf_p).abs() <= 1e-12,
+                    "exact_p mismatch: dp={dp_p} bf={bf_p}"
+                );
+                let dp_e = permutation_e(low, high, dir).unwrap();
+                let bf_e = brute_permutation_e(low, high, dir);
+                assert!(
+                    (dp_e - bf_e).abs() <= 1e-12 * bf_e.abs().max(1.0),
+                    "permutation_e mismatch: dp={dp_e} bf={bf_e}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn dp_handles_n20_balanced_split_instantly() {
+        let low: Vec<f64> = (0..10).map(|i| i as f64).collect();
+        let high: Vec<f64> = (10..20).map(|i| i as f64).collect();
+        // C(20, 10) = 184,756 relabelings; strictly separated => p = 1 / 184,756
+        let p_hi = exact_p(&low, &high, Direction::Higher);
+        assert!((p_hi - 1.0 / 184_756.0).abs() <= 1e-15);
+        assert!((exact_p(&low, &high, Direction::Lower) - 1.0).abs() <= 1e-15);
+        let e_hi = permutation_e(&low, &high, Direction::Higher).unwrap();
+        let e_lo = permutation_e(&low, &high, Direction::Lower).unwrap();
+        let expected_ratio = lambda_for(low.len(), high.len()).exp();
+        assert!(e_hi > 20.0 && e_hi.is_finite());
+        assert!(e_lo > 0.0 && e_lo < 0.05);
+        assert!(((e_hi / e_lo) - expected_ratio).abs() <= 1e-9 * expected_ratio);
     }
 }

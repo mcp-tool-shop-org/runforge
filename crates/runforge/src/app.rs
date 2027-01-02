@@ -19,7 +19,7 @@ use runforge_core::{
 };
 
 use crate::instrument::{
-    InstrumentAction, SidecarView, draw_instrument, report_date, take_text_actions,
+    InstrumentAction, InstrumentCache, SidecarView, draw_instrument, report_date, take_text_actions,
 };
 use crate::launch::{
     ALREADY_RUNNING, LaunchRequest, MISSING_TOOL, NEED_DATA, NO_CHECKPOINT, NOTHING_RUNNING,
@@ -81,8 +81,11 @@ pub struct RunForgeApp {
     prefs_dir: PathBuf,
     prefs: Prefs,
     history: Option<History>,
+    bench_rows: Vec<Row>,
+    bench_notes: Vec<String>,
     series: Option<Board>,
     reading: Option<Reading>,
+    instrument_cache: Option<InstrumentCache>,
     memory_line: String,
     earlier: Vec<String>,
     /// Earlier weighings that bear on the open series, read before it was recorded.
@@ -132,8 +135,11 @@ impl RunForgeApp {
             prefs_dir,
             prefs,
             history: None,
+            bench_rows: Vec::new(),
+            bench_notes: Vec::new(),
             series: None,
             reading: None,
+            instrument_cache: None,
             memory_line: String::new(),
             earlier: Vec::new(),
             ledger: Ledger::default(),
@@ -184,6 +190,8 @@ impl RunForgeApp {
                     .first()
                     .map(|&position| history.entries[position].file_index);
                 self.compare = None;
+                self.bench_rows = build_bench_rows(&history);
+                self.bench_notes = notes(&history);
                 self.history = Some(history);
                 self.prefs.set_folder(&folder);
                 if let Err(error) = write_prefs(&self.prefs_dir, &self.prefs) {
@@ -200,6 +208,7 @@ impl RunForgeApp {
     fn clear_series(&mut self) {
         self.series = None;
         self.reading = None;
+        self.instrument_cache = None;
         self.memory_line.clear();
         self.earlier.clear();
         self.ledger = Ledger::default();
@@ -251,6 +260,8 @@ impl RunForgeApp {
                 self.formula_lines.clear();
                 self.tool_pending = false;
                 self.history = None;
+                self.bench_rows.clear();
+                self.bench_notes.clear();
                 self.selected = None;
                 self.compare = None;
                 self.sidecar_status.clear();
@@ -259,6 +270,13 @@ impl RunForgeApp {
                 self.ask = None;
                 self.focus = None;
                 self.opened_file = Some(folder.clone());
+                self.instrument_cache = Some(InstrumentCache::build(
+                    &board,
+                    &self.ledger,
+                    &self.hypotheses,
+                    &self.tools,
+                    &self.book,
+                ));
                 self.reading = Some(reading);
                 self.series = Some(board);
                 self.prefs.set_folder(&folder);
@@ -274,29 +292,45 @@ impl RunForgeApp {
 
     fn instrument(&mut self, ui: &mut egui::Ui) {
         self.poll_sidecar();
-        let board = self.series.clone();
-        let reading = self.reading.clone();
-        let (Some(board), Some(reading)) = (board, reading) else {
+        if self.series.is_none() || self.reading.is_none() {
             return;
-        };
-        // The whole bench: e-BH needs every hypothesis; the report prints this method's.
-        let on_bench: Vec<Hypothesis> = self.hypotheses.clone();
+        }
+        let today = report_date();
+        let cache_stale = self
+            .instrument_cache
+            .as_ref()
+            .is_none_or(|cache| cache.date != today);
+        if cache_stale && let Some(board) = self.series.as_ref() {
+            self.instrument_cache = Some(InstrumentCache::build(
+                board,
+                &self.ledger,
+                &self.hypotheses,
+                &self.tools,
+                &self.book,
+            ));
+        }
         let action = {
+            let Some(board) = self.series.as_ref() else {
+                return;
+            };
+            let Some(reading) = self.reading.as_ref() else {
+                return;
+            };
+            let Some(cache) = self.instrument_cache.as_ref() else {
+                return;
+            };
             let mut view = SidecarView {
                 memory: &self.memory_line,
                 status: &self.sidecar_status,
                 answer: &self.sidecar_answer,
                 can_ask: self.ask.is_none(),
-                ledger: &self.ledger,
                 blocked: self.orientation_blocked,
-                hypotheses: &on_bench,
                 tools: &self.tools,
-                book: &self.book,
                 trace: &self.trace,
                 formula: &mut self.formula,
                 formula_lines: &self.formula_lines,
             };
-            draw_instrument(ui, &board, &reading, &mut view, self.focus.as_deref())
+            draw_instrument(ui, board, reading, cache, &mut view, self.focus.as_deref())
         };
         match action {
             InstrumentAction::Ask => {
@@ -304,35 +338,43 @@ impl RunForgeApp {
                 self.sidecar_status = "The workbench is running on the local model.".to_string();
                 self.sidecar_answer.clear();
                 self.trace.clear();
-                let today = report_date().unwrap_or_default();
-                self.ask = Some(start_bench(
-                    Workbench::new(
-                        bench_board(&board),
-                        self.tools.clone(),
-                        self.hypotheses.clone(),
-                        &today,
-                    )
-                    .knowing(known_runs(&self.prefs_dir)),
-                ));
+                let today_str = today.unwrap_or_default();
+                if let Some(board) = self.series.as_ref() {
+                    self.ask = Some(start_bench(
+                        Workbench::new(
+                            bench_board(board),
+                            self.tools.clone(),
+                            self.hypotheses.clone(),
+                            &today_str,
+                        )
+                        .knowing(known_runs(&self.prefs_dir)),
+                    ));
+                }
             }
             InstrumentAction::TryFormula => {
-                self.formula_lines = match evaluate(&board, &self.formula, &self.tools) {
-                    Ok(column) => column.lines(),
-                    Err(reason) => vec![reason],
-                };
+                if let Some(board) = self.series.as_ref() {
+                    self.formula_lines = match evaluate(board, &self.formula, &self.tools) {
+                        Ok(column) => column.lines(),
+                        Err(reason) => vec![reason],
+                    };
+                }
             }
             InstrumentAction::SaveReport => {
-                let date = report_date();
-                let name = report_file_name(&board, date.as_deref());
-                let text = comparison_report_full(
-                    &board,
-                    date.as_deref(),
-                    &self.ledger,
-                    &on_bench,
-                    &self.tools,
-                    &self.book,
-                );
-                self.save_text(&name, &text);
+                if let Some(board) = self.series.as_ref() {
+                    let name = report_file_name(board, today.as_deref());
+                    let text = match self.instrument_cache.as_ref() {
+                        Some(cache) if cache.date == today => cache.report.clone(),
+                        _ => comparison_report_full(
+                            board,
+                            today.as_deref(),
+                            &self.ledger,
+                            &self.hypotheses,
+                            &self.tools,
+                            &self.book,
+                        ),
+                    };
+                    self.save_text(&name, &text);
+                }
             }
             InstrumentAction::Focus(name) => {
                 if self.focus.as_deref() == Some(name.as_str()) {
@@ -397,6 +439,7 @@ impl RunForgeApp {
         self.tools = read_tools(&self.prefs_dir);
         self.hypotheses = read_hypotheses(&self.prefs_dir);
         self.book = read_book(&self.prefs_dir);
+        self.instrument_cache = None;
         if let Err(error) = saved {
             self.note = format!("could not keep the workbench: {error}");
             return;
@@ -475,23 +518,29 @@ impl eframe::App for RunForgeApp {
 
 impl RunForgeApp {
     fn toolbar(&mut self, ui: &mut egui::Ui) {
+        enum ToolbarAction {
+            OpenFolder,
+            ExportList,
+            ExportCurve(usize),
+            ExportEntry(usize),
+            ToggleTheme,
+        }
+        let mut action: Option<ToolbarAction> = None;
         ui.horizontal(|ui| {
             ui.heading(format!("RunForge {VERSION}"));
             if ui.button("Open folder").clicked() {
-                self.pick_folder();
+                action = Some(ToolbarAction::OpenFolder);
             }
-            let history = self.history.clone();
-            if let Some(history) = history.as_ref() {
+            if let Some(history) = self.history.as_ref() {
                 if ui.button("Export list").clicked() {
-                    let text = list_csv(history);
-                    self.save_text("runs.csv", &text);
+                    action = Some(ToolbarAction::ExportList);
                 }
-                if let Some(entry) = self.selected.and_then(|index| history.get(index)).cloned() {
+                if let Some(entry) = self.selected.and_then(|index| history.get(index)) {
                     if ui.button("Export curve").clicked() {
-                        self.save_text(&format!("{}.csv", entry.run_id), &curve_csv(&entry));
+                        action = Some(ToolbarAction::ExportCurve(entry.file_index));
                     }
                     if ui.button("Export entry").clicked() {
-                        self.save_text(&format!("{}.json", entry.run_id), &entry_json(&entry));
+                        action = Some(ToolbarAction::ExportEntry(entry.file_index));
                     }
                 }
             }
@@ -500,13 +549,45 @@ impl RunForgeApp {
                 Theme::Light => "Dark",
             };
             if ui.button(theme_label).clicked() {
+                action = Some(ToolbarAction::ToggleTheme);
+            }
+        });
+        match action {
+            Some(ToolbarAction::OpenFolder) => self.pick_folder(),
+            Some(ToolbarAction::ExportList) => {
+                if let Some(text) = self.history.as_ref().map(list_csv) {
+                    self.save_text("runs.csv", &text);
+                }
+            }
+            Some(ToolbarAction::ExportCurve(index)) => {
+                let payload = self
+                    .history
+                    .as_ref()
+                    .and_then(|history| history.get(index))
+                    .map(|entry| (format!("{}.csv", entry.run_id), curve_csv(entry)));
+                if let Some((name, text)) = payload {
+                    self.save_text(&name, &text);
+                }
+            }
+            Some(ToolbarAction::ExportEntry(index)) => {
+                let payload = self
+                    .history
+                    .as_ref()
+                    .and_then(|history| history.get(index))
+                    .map(|entry| (format!("{}.json", entry.run_id), entry_json(entry)));
+                if let Some((name, text)) = payload {
+                    self.save_text(&name, &text);
+                }
+            }
+            Some(ToolbarAction::ToggleTheme) => {
                 let next = match self.prefs.theme {
                     Theme::Dark => Theme::Light,
                     Theme::Light => Theme::Dark,
                 };
                 self.set_theme(next);
             }
-        });
+            None => {}
+        }
         if let Some(path) = &self.opened_file {
             ui.label(home_relative(path));
         }
@@ -623,102 +704,102 @@ impl RunForgeApp {
     }
 
     fn bench(&mut self, ui: &mut egui::Ui) {
-        let Some(history) = self.history.clone() else {
-            return;
-        };
-        let rows: Vec<Row> = history
-            .display_order()
-            .into_iter()
-            .map(|position| {
-                let entry = &history.entries[position];
-                Row {
-                    file_index: entry.file_index,
-                    run_id: entry.run_id.clone(),
-                    label: row_label(entry),
+        let mut select_row: Option<usize> = None;
+        let mut compare_row: Option<usize> = None;
+        let mut clear_compare = false;
+        {
+            let Some(history) = self.history.as_ref() else {
+                return;
+            };
+            let primary = self.selected.and_then(|index| history.get(index));
+            let compare = self
+                .compare
+                .and_then(|index| history.get(index))
+                .filter(|entry| Some(entry.file_index) != self.selected);
+            let diffs = match (primary, compare) {
+                (Some(left), Some(right)) => {
+                    hyperparameter_diffs(&left.hyperparameters, &right.hyperparameters)
                 }
-            })
-            .collect();
-        let notes = notes(&history);
-        let primary = self.selected.and_then(|index| history.get(index)).cloned();
-        let compare = self
-            .compare
-            .and_then(|index| history.get(index))
-            .filter(|entry| Some(entry.file_index) != self.selected)
-            .cloned();
-        let diffs = match (&primary, &compare) {
-            (Some(left), Some(right)) => {
-                hyperparameter_diffs(&left.hyperparameters, &right.hyperparameters)
-            }
-            _ => Vec::new(),
-        };
+                _ => Vec::new(),
+            };
 
-        egui::Panel::left("runs").exact_size(460.0).show(ui, |ui| {
-            ui.label("Status, model, final loss, started. Newest first.");
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                for row in &rows {
-                    // The list is 460px and does not scroll sideways. The label
-                    // gives up width so Compare stays inside the panel.
-                    let chosen = self.selected == Some(row.file_index);
-                    let mut select = false;
-                    let mut compare = false;
-                    egui::Sides::new().shrink_left().truncate().show(
-                        ui,
-                        |ui| {
-                            if ui
-                                .add(egui::Button::selectable(chosen, &row.label).truncate())
-                                .clicked()
-                            {
-                                select = true;
-                            }
-                        },
-                        |ui| {
-                            let btn = ui.small_button("Compare");
-                            let target = if row.run_id.is_empty() {
-                                row.label.as_str()
-                            } else {
-                                row.run_id.as_str()
-                            };
-                            ui.ctx().accesskit_node_builder(btn.id, |node| {
-                                node.set_label(format!("Compare {target}"));
-                            });
-                            if btn.clicked() {
-                                compare = true;
-                            }
-                        },
-                    );
-                    if select && !chosen {
-                        self.held = None;
-                        self.selected = Some(row.file_index);
+            egui::Panel::left("runs").exact_size(460.0).show(ui, |ui| {
+                ui.label("Status, model, final loss, started. Newest first.");
+                egui::ScrollArea::vertical().show(ui, |ui| {
+                    for row in &self.bench_rows {
+                        // The list is 460px and does not scroll sideways. The label
+                        // gives up width so Compare stays inside the panel.
+                        let chosen = self.selected == Some(row.file_index);
+                        let mut select = false;
+                        let mut compare_clicked = false;
+                        egui::Sides::new().shrink_left().truncate().show(
+                            ui,
+                            |ui| {
+                                if ui
+                                    .add(egui::Button::selectable(chosen, &row.label).truncate())
+                                    .clicked()
+                                {
+                                    select = true;
+                                }
+                            },
+                            |ui| {
+                                let btn = ui.small_button("Compare");
+                                let target = if row.run_id.is_empty() {
+                                    row.label.as_str()
+                                } else {
+                                    row.run_id.as_str()
+                                };
+                                ui.ctx().accesskit_node_builder(btn.id, |node| {
+                                    node.set_label(format!("Compare {target}"));
+                                });
+                                if btn.clicked() {
+                                    compare_clicked = true;
+                                }
+                            },
+                        );
+                        if select && !chosen {
+                            select_row = Some(row.file_index);
+                        }
+                        if compare_clicked {
+                            compare_row = Some(row.file_index);
+                        }
                     }
-                    if compare {
-                        self.arm_compare(row.file_index);
+                });
+            });
+            egui::CentralPanel::default().show(ui, |ui| {
+                for line in &self.bench_notes {
+                    ui.label(line);
+                }
+                if self.compare.is_some() && ui.button("Clear compare").clicked() {
+                    clear_compare = true;
+                }
+                match primary {
+                    Some(entry) => {
+                        draw_chart(ui, entry, compare);
+                        draw_entry(ui, entry);
+                        if let Some(other) = compare {
+                            ui.add_space(8.0);
+                            ui.heading(format!("Compared with {}", other.run_id));
+                            draw_entry(ui, other);
+                            draw_diffs(ui, &diffs);
+                        }
+                    }
+                    None => {
+                        ui.label("Select a run.");
                     }
                 }
             });
-        });
-        egui::CentralPanel::default().show(ui, |ui| {
-            for line in &notes {
-                ui.label(line);
-            }
-            if self.compare.is_some() && ui.button("Clear compare").clicked() {
-                self.compare = None;
-            }
-            match &primary {
-                Some(entry) => {
-                    draw_chart(ui, entry, compare.as_ref());
-                    draw_entry(ui, entry);
-                    if let Some(other) = &compare {
-                        ui.add_space(8.0);
-                        ui.heading(format!("Compared with {}", other.run_id));
-                        draw_entry(ui, other);
-                        draw_diffs(ui, &diffs);
-                    }
-                }
-                None => {
-                    ui.label("Select a run.");
-                }
-            }
-        });
+        }
+        if let Some(index) = select_row {
+            self.held = None;
+            self.selected = Some(index);
+        }
+        if let Some(index) = compare_row {
+            self.arm_compare(index);
+        }
+        if clear_compare {
+            self.compare = None;
+        }
     }
 
     fn arm_compare(&mut self, file_index: usize) {
@@ -951,6 +1032,21 @@ fn rfd_data() -> Option<PathBuf> {
     rfd::FileDialog::new().pick_file()
 }
 
+fn build_bench_rows(history: &History) -> Vec<Row> {
+    history
+        .display_order()
+        .into_iter()
+        .map(|position| {
+            let entry = &history.entries[position];
+            Row {
+                file_index: entry.file_index,
+                run_id: entry.run_id.clone(),
+                label: row_label(entry),
+            }
+        })
+        .collect()
+}
+
 fn row_label(entry: &RunEntry) -> String {
     let loss = entry
         .final_loss
@@ -991,8 +1087,16 @@ fn notes(history: &History) -> Vec<String> {
 
 fn draw_chart(ui: &mut egui::Ui, primary: &RunEntry, compare: Option<&RunEntry>) {
     let ink = ink(ui.visuals().dark_mode);
-    let primary_empty = finite_points(&primary.loss).is_empty();
-    let compare_empty = compare.is_none_or(|entry| finite_points(&entry.loss).is_empty());
+    let primary_empty = !primary
+        .loss
+        .iter()
+        .any(|sample| matches!(sample, LossSample::Point(_)));
+    let compare_empty = compare.is_none_or(|entry| {
+        !entry
+            .loss
+            .iter()
+            .any(|sample| matches!(sample, LossSample::Point(_)))
+    });
     if primary_empty && compare_empty {
         ui.label("No stored loss for this run.");
     } else {

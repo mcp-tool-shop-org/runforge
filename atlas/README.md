@@ -1,6 +1,6 @@
 # runforge: how it works
 
-Mapped at 2027-01-02 from commit 6c90c35 by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit 8ac61bd by Atlas 1.28.0.
 
 ## What this is
 
@@ -8,14 +8,15 @@ A Windows instrument for fine-tuning runs: it draws every stored sample from a f
 
 12 parts, mostly Rust (41 files), CSS (2), PowerShell (2), TypeScript (2), Astro (1) and JavaScript (1). Work enters through 7 doors; CI, formula_expr, history_json, runforge and wording_fence each reach 3 parts, and CI is followed because a pull request goes through it. It deploys a site to GitHub Pages. formula_expr, history_json, runforge and wording_fence are commands built from crates/runforge and fuzz (nothing ships them).
 
-## What changed since 2027-01-02 (e15ea11)
+## What changed since 2027-01-02 (6c90c35)
 
-- Deploy site to GitHub Pages now also starts on a pull request to main touching 2 paths.
-- 2 files changed content, across 1 part.
+- CI now also runs crates/runforge/src/ and crates/workbench/src/bench.rs.
+- CI no longer runs crates/runforge/src/app.rs, crates/runforge/src/launch.rs, crates/runforge/src/main.rs and 2 more.
+- 3 files changed content, across 2 parts.
 
 ## What comes in
 
-1. **CI.** On a pull request touching 8 paths; on a push to main touching 8 paths; or by hand. Runs crates/runforge-core/src/expr.rs, crates/runforge-core/src/parse.rs, crates/runforge-core/src/report.rs and 21 more; checks crates/runforge-core/src/lib.rs and crates/workbench/src/lib.rs.
+1. **CI.** On a pull request touching 8 paths; on a push to main touching 8 paths; or by hand. Runs crates/runforge-core/src/expr.rs, crates/runforge-core/src/parse.rs, crates/runforge-core/src/report.rs and 23 more; checks crates/runforge-core/src/lib.rs and crates/workbench/src/lib.rs.
 2. **Deploy site to GitHub Pages.** On a pull request to main touching 2 paths; on a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
 3. **OpenSSF Scorecard.** On a `branch_protection_rule` event; on a schedule (`29 17 * * 2`), Tuesday at 17:29 UTC; or by hand. Runs no file this map can see.
 4. **formula_expr** (a command built from fuzz, which nothing ships). Runs fuzz/fuzz_targets/formula_expr.rs.
@@ -25,7 +26,7 @@ A Windows instrument for fine-tuning runs: it draws every stored sample from a f
 
 ## What happens through CI
 
-1. The workflow runs 6 files in runforge, 12 files in runforge-core, and 6 files in workbench; it checks crates/runforge-core/src/lib.rs in runforge-core and crates/workbench/src/lib.rs in workbench.
+1. The workflow runs crates/runforge/build.rs and crates/runforge/src/ in runforge, 12 files in runforge-core, and 7 files in workbench; it checks crates/runforge-core/src/lib.rs in runforge-core and crates/workbench/src/lib.rs in workbench.
 2. It uploads coverage to Codecov.
 
 ## Who reads the results
